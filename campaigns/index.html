@@ -24,6 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;600;700&family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&family=Marcellus&family=MedievalSharp&family=Spectral:wght@400;500;600;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/campaigns/styles.css">
+  <link rel="stylesheet" href="/campaigns/companion-atlas.css">
 </head>
 <body>
   <section id="campaigns-home" class="campaigns-home">
@@ -40,34 +41,31 @@
       </div>
     </header>
     <main class="home-main">
-      <section class="home-hero">
-        <div class="home-hero-copy">
-          <p class="eyebrow">Tu archivo de aventuras</p>
-          <h1>Continúa tu historia</h1>
-          <p>Abre una campaña para ver sus personajes y registrar la próxima sesión, o crea un mundo nuevo para tu mesa.</p>
+      <section class="home-hero companion-atlas" aria-labelledby="companion-title">
+        <div class="home-hero-copy atlas-copy">
+          <p class="eyebrow"><span aria-hidden="true"></span> D20 Travesías · Companion</p>
+          <h1 id="companion-title">Mesa de<br>campaña<span>.</span></h1>
+          <p>Prepara la próxima partida, reúne a tus personajes y deja en la bitácora lo que pasó de verdad.</p>
           <div class="hero-actions">
-            <button id="hero-new-campaign" class="primary-button new-campaign-button">Crear una campaña</button>
-            <a class="secondary-button" href="../">Compendio y creador</a>
+            <a class="primary-button atlas-main-action" href="#companion-library">Ver mis campañas <span aria-hidden="true">↓</span></a>
+            <button id="hero-new-campaign" class="secondary-button new-campaign-button">Crear campaña</button>
           </div>
+          <a class="atlas-compendium" href="../">Abrir compendio y creador <span aria-hidden="true">↗</span></a>
         </div>
-        <aside class="home-guide" aria-label="Cómo usar el archivo">
-          <p class="eyebrow">Empieza aquí</p>
-          <h2>Todo lo de tu mesa, en un lugar</h2>
-          <ol>
-            <li><b>Elige una campaña</b><span>Abre su espacio desde la biblioteca.</span></li>
-            <li><b>Prepara la partida</b><span>Revisa personajes, notas y recursos.</span></li>
-            <li><b>Guarda lo ocurrido</b><span>Registra la sesión al terminar.</span></li>
-          </ol>
-          <div class="archive-summary" aria-label="Resumen del archivo">
-            <span><b id="home-campaign-total">0</b> campañas</span>
-            <span><b id="home-character-total">0</b> personajes</span>
-            <span><b id="home-session-total">0</b> sesiones</span>
-            <span class="visually-hidden"><b id="home-award-total">0</b> recompensas</span>
-          </div>
-        </aside>
+        <div class="atlas-illustration" aria-hidden="true">
+          <span class="atlas-coordinate">ARCHIVO DE CAMPAÑA <span> / </span> D20</span>
+          <img class="atlas-chart" src="/campaigns/atlas-companion.svg" width="520" height="420" alt="" decoding="async">
+          <span class="atlas-caption">01 <span></span> BITÁCORAS DE TU MESA</span>
+        </div>
+        <dl class="archive-summary atlas-summary" aria-label="Resumen del archivo">
+          <div><dt>Campañas</dt><dd id="home-campaign-total">0</dd></div>
+          <div><dt>Personajes</dt><dd id="home-character-total">0</dd></div>
+          <div><dt>Sesiones</dt><dd id="home-session-total">0</dd></div>
+          <div class="visually-hidden"><dt>Recompensas</dt><dd id="home-award-total">0</dd></div>
+        </dl>
       </section>
-      <div class="section-heading library-heading">
-        <div><p class="eyebrow">Tu biblioteca</p><h2>Elige una campaña</h2><p class="section-help">Puedes buscar por nombre, sistema o director de juego.</p></div>
+      <div id="companion-library" tabindex="-1" class="section-heading library-heading">
+        <div><p class="eyebrow">Archivo de mesa</p><h2>Mis campañas</h2><p class="section-help">Busca por nombre, sistema o director de juego.</p></div>
         <span id="campaign-count" class="quiet-label"></span>
       </div>
       <div class="campaign-library-controls" role="search">
@@ -209,18 +207,30 @@
         </div>
       </div>
 
-      <nav class="nav" aria-label="Navegación principal">
-        <button type="button" class="nav-item campaign-home-button" data-action="campaigns-home"><span>←</span> Mis campañas</button>
-        <a class="nav-item handbook-nav-link" href="../"><span>↗</span> Compendio y creador</a>
-        <button class="nav-item active" data-view="dashboard"><span>⌂</span> Resumen</button>
-        <button class="nav-item" data-view="characters"><span>♙</span> Personajes</button>
-        <button class="nav-item" data-view="prepare"><span>✦</span> Preparar sesión</button>
-        <button class="nav-item" data-view="table"><span>▣</span> Modo mesa</button>
-        <button class="nav-item" data-view="new-session"><span>✦</span> Nueva sesión</button>
-        <button class="nav-item" data-view="notes"><span>✎</span> Páginas</button>
-        <button class="nav-item" data-view="board"><span>⌬</span> Tablero</button>
-        <button class="nav-item" data-view="tools"><span>⚙</span> DM</button>
-        <button class="nav-item" data-view="log"><span>☷</span> Bitácora</button>
+      <nav class="nav atlas-nav" aria-label="Navegación principal">
+        <div class="atlas-nav-group" role="group" aria-label="Biblioteca">
+          <span class="atlas-nav-label" aria-hidden="true">Biblioteca</span>
+          <button type="button" class="nav-item campaign-home-button" data-action="campaigns-home"><span>←</span> Mis campañas</button>
+          <a class="nav-item handbook-nav-link" href="../"><span>↗</span> Compendio y creador</a>
+        </div>
+        <div class="atlas-nav-group" role="group" aria-label="Campaña">
+          <span class="atlas-nav-label" aria-hidden="true">Campaña</span>
+          <button class="nav-item active" data-view="dashboard"><span>⌂</span> Resumen</button>
+          <button class="nav-item" data-view="characters"><span>♙</span> Personajes</button>
+          <button class="nav-item" data-view="prepare"><span>✦</span> Preparar sesión</button>
+        </div>
+        <div class="atlas-nav-group" role="group" aria-label="Durante la partida">
+          <span class="atlas-nav-label" aria-hidden="true">Durante la partida</span>
+          <button class="nav-item" data-view="table"><span>▣</span> Modo mesa</button>
+          <button class="nav-item" data-view="new-session"><span>✦</span> Nueva sesión</button>
+        </div>
+        <div class="atlas-nav-group" role="group" aria-label="Archivo y dirección">
+          <span class="atlas-nav-label" aria-hidden="true">Archivo y dirección</span>
+          <button class="nav-item" data-view="notes"><span>✎</span> Páginas</button>
+          <button class="nav-item" data-view="board"><span>⌬</span> Tablero</button>
+          <button class="nav-item" data-view="tools"><span>⚙</span> DM</button>
+          <button class="nav-item" data-view="log"><span>☷</span> Bitácora</button>
+        </div>
       </nav>
 
       <div class="sidebar-footer">
@@ -616,5 +626,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="/campaigns/app.js"></script>
+  <script type="module" src="/campaigns/atlas-motion.js"></script>
 </body>
 </html>
