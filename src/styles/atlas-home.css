@@ -1,0 +1,77 @@
+
+/* Shared Atlas identity for the site entrance. Keep the user's selected theme on the cards. */
+.home-page { --atlas-copper: #ffd298; --atlas-paper: #f9efdc; --atlas-mist: #c5dbd0; gap: clamp(19px,3.5vw,34px); }
+.home-page .atlas-root-hero {
+  max-width: none; isolation: isolate; position:relative; min-width:0; padding: 0;
+  display:grid; align-items:center; grid-template-columns: minmax(0, 1.1fr) minmax(0,.94fr); gap:0;
+  border:1px solid #527569; border-radius:22px; overflow:hidden;
+  background: radial-gradient(ellipse at 80% 45%, #254e43, transparent 65%), #0e2320;
+  color:var(--atlas-paper); box-shadow:0 24px 44px #0c24262b, inset 0 1px #fbe1aa24;
+}
+.atlas-root-hero::before, .living-atlas::before {
+  content:""; pointer-events:none; position:absolute; z-index:-1; inset:0;
+  background: radial-gradient(ellipse 335px 245px at var(--atlas-x,77%) var(--atlas-y,39%),#ffe9a623,transparent 80%);
+}
+.atlas-root-hero .atlas-root-copy {padding:clamp(24px,4vw,49px);min-width:0}
+.atlas-root-hero .home-brand-lockup {gap:9px;margin-bottom:17px}
+.atlas-root-hero .home-brand-lockup img {width:36px;height:36px;border-radius:50%;outline:1px solid #e5be7770}
+.atlas-root-hero .home-brand-lockup .page-kicker {color:var(--atlas-copper);font-size:.73rem;letter-spacing:.16em}
+.atlas-root-hero .home-title {color:var(--atlas-paper);font-size:clamp(2.4rem,5vw,5rem);text-wrap:balance}
+.atlas-root-hero .home-title span {color:var(--atlas-copper)}
+.atlas-root-hero .home-intro {color:var(--atlas-mist);font-size:clamp(.95rem,1.35vw,1.1rem);max-width:39ch;margin:15px 0 0}
+.atlas-root-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px 15px;margin-top:21px}
+.atlas-root-actions a {min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:.6em;padding:8px 14px;border-radius:8px;font-size:.88rem;font-weight:780;text-decoration:none}
+.atlas-root-actions a:first-child {background:var(--atlas-copper);color:#202a23;box-shadow:0 5px 22px #ffc17032}
+.atlas-root-actions a:first-child:hover {background:#ffe1b2;color:#202a23}
+.atlas-root-actions a:nth-child(2) {border:1px solid #a9cbb080;color:var(--atlas-paper);background:#f9fff00d}
+.atlas-root-actions a:nth-child(2):hover {background:#f9fff024}
+.atlas-root-actions a:focus-visible {outline:2px solid #ffe1b2;outline-offset:4px}
+.atlas-root-art {position:relative;min-width:0;align-self:stretch;display:grid;place-items:center;overflow:hidden;padding:20px 14px}
+.atlas-root-art img {width:100%;height:auto;max-height:395px;object-fit:contain;pointer-events:none}
+.atlas-root-art::after {content:"CARTA I / ATLAS DE MESA";pointer-events:none;position:absolute;bottom:18px;right:20px;color:#e6c99f;font:700 .65rem/1.3 system-ui;letter-spacing:.16em}
+.home-page .atlas-root-heading {margin:0 0 -10px;display:flex;align-items:center;gap:13px;font:700 .75rem/1.4 system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--color-text-muted)}
+.atlas-root-heading::after {content:"";flex:1;height:1px;background:var(--color-border)}
+.home-page .home-action-grid {grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:clamp(8px,1.5vw,16px)}
+.home-page .home-action-card,
+.home-page .home-action-card.is-featured {min-width:0;min-height:0;grid-row:auto;align-content:start;grid-template-rows:auto auto auto 1fr auto;border-radius:15px;padding:clamp(12px,1.6vw,21px);position:relative;isolation:isolate}
+.home-page .home-action-card::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse 170px 120px at var(--atlas-x,80%) var(--atlas-y,20%),color-mix(in srgb,var(--color-accent) 22%,transparent),transparent);
+  transition:opacity .2s ease;
+}
+.home-page .home-action-card:is(:hover,:focus-visible)::after {opacity:1}
+.home-page .home-action-card.is-featured {border-color:color-mix(in srgb,var(--color-accent) 56%,var(--color-border))}
+.home-page .home-action-card.is-featured .home-action-icon {width:44px;height:44px;border-radius:var(--radius-md)}
+.home-page .home-action-card.is-featured .ui-icon {width:23px;height:23px}
+.home-page .home-action-card > strong, .home-page .home-action-card.is-featured > strong {font-size:clamp(1.15rem,1.8vw,1.55rem);overflow-wrap:anywhere}
+.home-page .home-action-description {font-size:.88rem}
+.home-page .home-action-link {padding-top:6px;font-size:.84rem}
+@media (max-width:1200px) {.home-page .home-action-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:690px) {
+ .home-page .atlas-root-hero {grid-template-columns:1fr}
+ .atlas-root-hero .atlas-root-copy {padding:22px 18px 8px}
+ .atlas-root-art {padding:0;min-height:124px;height:clamp(124px,34vw,165px)}
+ .atlas-root-art img {position:absolute;width:min(74%,312px)}
+ .atlas-root-art::after {right:8px;bottom:7px;font-size:.52rem}
+}
+@media (max-width:385px) {
+ .atlas-root-actions {gap:6px;align-items:stretch;flex-direction:column}
+ .home-page .home-action-card, .home-page .home-action-card.is-featured {padding:11px}
+ .home-page .home-action-card .home-action-intent {font-size:.72rem}
+}
+@media (prefers-reduced-motion:reduce) {
+ .home-page .home-action-card {animation:none!important;transition:none!important;transform:none!important}
+ .home-page .home-action-card::after {transition:none}
+}
+
+.atlas-root-art::before {
+  content:"";position:absolute;inset:12% 0;z-index:1;pointer-events:none;opacity:0;
+  background:linear-gradient(110deg,transparent 36%,#ffda9b24 49%,transparent 61%);
+  animation:atlas-root-sweep 1.17s .22s ease-out 1 both;
+}
+@keyframes atlas-root-sweep {
+  0% {transform:translateX(-92%);opacity:0}
+  34% {opacity:1}
+  100% {transform:translateX(80%);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.atlas-root-art::before{animation:none}}

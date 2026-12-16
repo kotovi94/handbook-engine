@@ -8,7 +8,7 @@ const homeActions = [
     icon: "person",
     eyebrow: "Jugador",
     intent: "Empieza aquí",
-    featured: true,
+
   },
   {
     title: "Preparar sesión DM",
@@ -34,6 +34,7 @@ const homeActions = [
     eyebrow: "Archivo",
     intent: "Mesa persistente",
     actionLabel: "Abrir",
+    featured: true,
   },
 ];
 
@@ -41,14 +42,25 @@ export function HomePage() {
   const page = document.createElement("section");
   page.className = "home-page";
   page.innerHTML = `
-    <header class="home-hero" data-tour="home-hero">
-      <div class="home-brand-lockup">
-        <img src="./assets/icons/discord-travesias.png?v=20260718b" alt="Logo de D20 Travesías">
-        <p class="page-kicker">D20 Travesías</p>
+    <header class="home-hero atlas-root-hero" data-tour="home-hero" data-atlas-pointer>
+      <div class="atlas-root-copy">
+        <div class="home-brand-lockup">
+          <img src="./assets/icons/discord-travesias.png?v=20260718b" alt="">
+          <p class="page-kicker">D20 Travesías · Atlas de mesa</p>
+        </div>
+        <h2 class="home-title">Tu próxima aventura<span>.</span></h2>
+        <p class="home-intro">Prepara la sesión, abre tu campaña y ten las reglas a mano cuando la mesa las necesite.</p>
+        <div class="atlas-root-actions">
+          <a href="./campaigns/">Abrir Companion <span aria-hidden="true">↗</span></a>
+          <a href="#/search">Consultar reglas</a>
+        </div>
       </div>
-      <h2 class="home-title">¿Qué quieres preparar?</h2>
-      <p class="home-intro">Elige el momento de mesa: crear un personaje, preparar como DM, consultar reglas o continuar una campaña.</p>
+      <div class="atlas-root-art" aria-hidden="true">
+        <img src="./campaigns/atlas-companion.svg" width="520" height="420" alt="" decoding="async" data-atlas-entry>
+      </div>
     </header>
+    <h3 class="atlas-root-heading">Herramientas de mesa</h3>
+
   `;
 
   const actionGrid = document.createElement("div");

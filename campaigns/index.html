@@ -25,6 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;600;700&family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&family=Marcellus&family=MedievalSharp&family=Spectral:wght@400;500;600;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/campaigns/styles.css">
   <link rel="stylesheet" href="/campaigns/companion-atlas.css">
+  <link rel="stylesheet" href="/campaigns/atlas-living.css">
 </head>
 <body>
   <section id="campaigns-home" class="campaigns-home">
@@ -34,14 +35,14 @@
         <div><strong>D20 Travesías</strong><span>Archivo de Campañas</span></div>
       </div>
       <div class="home-actions">
-        <a class="secondary-button handbook-link" href="../">Compendio y creador</a>
+        <a class="secondary-button handbook-link" href="/">Compendio y creador</a>
         <span id="campaign-storage-status" class="storage-status" aria-live="polite"></span>
         <button id="campaigns-mode-toggle" class="icon-button mode-toggle" type="button" aria-label="Usar modo oscuro" title="Usar modo oscuro">☾</button>
         <button id="open-campaign-form" class="primary-button new-campaign-button">+ Nueva campaña</button>
       </div>
     </header>
     <main class="home-main">
-      <section class="home-hero companion-atlas" aria-labelledby="companion-title">
+      <section class="home-hero companion-atlas living-atlas" data-atlas-pointer aria-labelledby="companion-title">
         <div class="home-hero-copy atlas-copy">
           <p class="eyebrow"><span aria-hidden="true"></span> D20 Travesías · Companion</p>
           <h1 id="companion-title">Mesa de<br>campaña<span>.</span></h1>
@@ -50,11 +51,11 @@
             <a class="primary-button atlas-main-action" href="#companion-library">Ver mis campañas <span aria-hidden="true">↓</span></a>
             <button id="hero-new-campaign" class="secondary-button new-campaign-button">Crear campaña</button>
           </div>
-          <a class="atlas-compendium" href="../">Abrir compendio y creador <span aria-hidden="true">↗</span></a>
+          <a class="atlas-compendium" href="/">Abrir compendio y creador <span aria-hidden="true">↗</span></a>
         </div>
         <div class="atlas-illustration" aria-hidden="true">
           <span class="atlas-coordinate">ARCHIVO DE CAMPAÑA <span> / </span> D20</span>
-          <img class="atlas-chart" src="/campaigns/atlas-companion.svg" width="520" height="420" alt="" decoding="async">
+          <img class="atlas-chart" src="/campaigns/atlas-companion.svg" width="520" height="420" alt="" decoding="async" data-atlas-entry>
           <span class="atlas-caption">01 <span></span> BITÁCORAS DE TU MESA</span>
         </div>
         <dl class="archive-summary atlas-summary" aria-label="Resumen del archivo">
@@ -211,7 +212,7 @@
         <div class="atlas-nav-group" role="group" aria-label="Biblioteca">
           <span class="atlas-nav-label" aria-hidden="true">Biblioteca</span>
           <button type="button" class="nav-item campaign-home-button" data-action="campaigns-home"><span>←</span> Mis campañas</button>
-          <a class="nav-item handbook-nav-link" href="../"><span>↗</span> Compendio y creador</a>
+          <a class="nav-item handbook-nav-link" href="/"><span>↗</span> Compendio y creador</a>
         </div>
         <div class="atlas-nav-group" role="group" aria-label="Campaña">
           <span class="atlas-nav-label" aria-hidden="true">Campaña</span>
@@ -243,7 +244,7 @@
     </aside>
 
     <main class="main-content">
-      <header class="topbar">
+      <header class="topbar" data-atlas-pointer>
         <div>
           <p id="campaign-context" class="eyebrow">Campaña</p>
           <h1 id="page-title">Resumen de campaña</h1>
@@ -626,6 +627,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="/campaigns/app.js"></script>
-  <script type="module" src="/campaigns/atlas-motion.js"></script>
+  <script type="module" src="/campaigns/atlas-living.js"></script>
 </body>
 </html>
