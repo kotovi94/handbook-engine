@@ -80,9 +80,10 @@ module.exports = async function handler(req, res) {
       const allocations = payload.allocations || [];
       if (allocations.length) {
         const roster = await supabaseFetch(`/characters?campaign_id=eq.${encodeURIComponent(id)}&select=id,metadata`);
-        const retired = new Set(roster.filter(character => character.metadata?.xpSuccession?.outgoing).map(character => character.id));
-        if (allocations.some(allocation => retired.has(allocation.characterId))) {
-          return sendJson(res,409,{error:"Hay un personaje retirado en el reparto. Recarga la campaña antes de guardar."});
+        const inactive = new Set(roster.filter(character => character.metadata?.xpSuccession?.outgoing
+          || ["dead", "unavailable"].includes(character.metadata?.rosterStatus)).map(character => character.id));
+        if (allocations.some(allocation => inactive.has(allocation.characterId))) {
+          return sendJson(res,409,{error:"Hay un personaje que ya no está activo en el reparto. Recarga la campaña antes de guardar."});
         }
       }
       const appliedCharacters = await applyAllocations(id, allocations, 1);

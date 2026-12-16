@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/campaigns/styles.css">
   <link rel="stylesheet" href="/campaigns/companion-atlas.css">
   <link rel="stylesheet" href="/campaigns/atlas-living.css">
-  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216c">
+  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216d">
 </head>
 <body>
   <section id="campaigns-home" class="campaigns-home">
@@ -628,6 +628,28 @@
 
 
 
+  <dialog id="character-status" aria-labelledby="character-status-title">
+    <form id="character-status-form">
+      <header class="succession-header">
+        <h2 id="character-status-title">Cambiar estado</h2>
+        <p id="character-status-name"></p>
+      </header>
+      <label>Estado en la campaña
+        <select id="character-status-value" autofocus>
+          <option value="active">Activo</option>
+          <option value="dead">Muerto</option>
+          <option value="unavailable">Fuera de servicio</option>
+        </select>
+      </label>
+      <p>Solo los personajes activos aparecen al preparar sesiones y repartir experiencia. La ficha y las sesiones guardadas se conservan.</p>
+      <p id="character-status-error" role="alert"></p>
+      <footer>
+        <button id="character-status-cancel" type="button" class="secondary-button">Cancelar</button>
+        <button id="character-status-save" type="submit" class="primary-button">Guardar estado</button>
+      </footer>
+    </form>
+  </dialog>
+
   <dialog id="character-succession" aria-labelledby="succession-title">
     <form id="character-succession-form" novalidate>
       <header class="succession-header">
@@ -686,7 +708,7 @@
 
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/campaigns/app.js?v=20261216c"></script>
+  <script type="module" src="/campaigns/app.js?v=20261216d"></script>
   <script type="module" src="/campaigns/atlas-living.js"></script>
 </body>
 </html>

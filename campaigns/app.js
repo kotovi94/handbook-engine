@@ -1,4 +1,4 @@
-import { remoteStorage } from './remoteStorage.js?v=20261216b';
+import { remoteStorage } from './remoteStorage.js?v=20261216d';
 import { applySuccession, isRetiredCharacter, previewSuccession } from './characterSuccession.js';
 import {
   CAMPAIGN_MODEL_VERSION,
@@ -3214,9 +3214,9 @@ function renderSessionPreparation(preparation = getActiveSessionPreparation()) {
   };
   Object.entries(values).forEach(([selector, value]) => { $(selector).value = value || ''; });
   $('#prepare-session-heading').textContent = `Preparar sesión ${data.number}`;
-  $('#preparation-participants').innerHTML = state.characters.length
+  $('#preparation-participants').innerHTML = activeCharacters().length
     ? activeCharacters().map(character => `<label class="attendance-item"><input type="checkbox" value="${character.id}" data-preparation-participant ${data.participantIds.includes(character.id) ? 'checked' : ''}>${characterAvatar(character, 30, 12)}<b>${escapeHTML(character.name)}</b></label>`).join('')
-    : '<p class="helper">Añade personajes antes de preparar asistentes.</p>';
+    : '<p class="helper">No hay personajes activos para preparar asistentes.</p>';
   const dungeons = ensureWorkspace().dmTools.filter(tool => tool.toolType === 'dungeon');
   $('#preparation-dungeons').innerHTML = dungeons.length
     ? dungeons.map(tool => `<label class="attendance-item"><input type="checkbox" value="${tool.id}" data-preparation-dungeon ${data.dungeonToolIds.includes(tool.id) ? 'checked' : ''}><b>${escapeHTML(tool.title)}</b><small>${escapeHTML(tool.status || 'borrador')}</small></label>`).join('')
@@ -3298,18 +3298,26 @@ async function saveFinishedSession(event) {
   if (!preparation) return showToast('No hay una preparación activa.');
   const savedCampaignId = activeCampaignId;
   const allocations = $$('.finish-xp').map(input => { const character = state.characters.find(item => item.id === input.dataset.characterId); const total = Number(input.value) || 0; return { characterId: input.dataset.characterId, characterName: character?.name || 'Personaje', group: { combat: 0, roleplay: 0, manual: 0 }, individual: { combat: 0, roleplay: 0, manual: total }, total }; });
+  const eligible = new Set(activeCharacters().map(character => character.id));
+  if (allocations.some(item => !eligible.has(item.characterId))) return showToast('Hay personajes que ya no están activos. Revisa la asistencia.');
   const summary = $('#finish-summary').value.trim();
   const notes = { combat: preparation.data.encounters, roleplay: summary, summary, rewards: $('#finish-rewards').value.trim(), items: $('#finish-items').value.trim(), persistentConditions: $('#finish-conditions').value.trim(), characterNotes: $('#finish-character-notes').value.trim(), milestones: $('#finish-milestones').value.trim(), nextObjective: $('#finish-next-objective').value.trim(), preparationId: preparation.id };
   const session = normalizeCampaignSession({ id: uid(), number: preparation.data.number, date: preparation.data.date || new Date().toISOString().slice(0, 10), name: preparation.data.title || preparation.title, pools: {}, notes, publicSummary: summary, historical: false, allocations, totalAwarded: allocations.reduce((sum, item) => sum + item.total, 0), createdAt: new Date().toISOString() });
-  preparation.status = 'completed'; preparation.visibility = { audience: 'dm', state: 'archived' }; preparation.data.nextObjective = notes.nextObjective; preparation.data.nextSessionNumber = Number($('#finish-next-number').value) || preparation.data.number + 1; preparation.updatedAt = new Date().toISOString();
-  ensureWorkspace().dmTools = upsertSessionPreparation(ensureWorkspace().dmTools, preparation);
-  persistActiveCampaign();
   try {
-    if (USE_REMOTE_STORAGE) { await remoteStorage.saveSession(activeCampaignId, session, { isNew: true }); await reloadActiveCampaign(); }
+    if (USE_REMOTE_STORAGE) await remoteStorage.saveSession(savedCampaignId, session, { isNew: true });
+    if (activeCampaignId !== savedCampaignId) return;
+    preparation.status = 'completed';
+    preparation.visibility = { audience: 'dm', state: 'archived' };
+    preparation.data.nextObjective = notes.nextObjective;
+    preparation.data.nextSessionNumber = Number($('#finish-next-number').value) || preparation.data.number + 1;
+    preparation.updatedAt = new Date().toISOString();
+    ensureWorkspace().dmTools = upsertSessionPreparation(ensureWorkspace().dmTools, preparation);
+    persistActiveCampaign();
+    if (USE_REMOTE_STORAGE) await reloadActiveCampaign();
     else { allocations.forEach(allocation => { const character = state.characters.find(item => item.id === allocation.characterId); if (!character) return; character.xp = Math.max(0, Number(character.xp || 0) + allocation.total); syncLinkedCharacterProgressionRecord(character, session); }); state.sessions.push(session); saveState(); renderAll(); }
     activeSessionPreparationId = '';
     openSavedSessionLog(session, savedCampaignId);
-  } catch (error) { console.error('Error al guardar la sesión compartida:', error); showToast('No se pudo guardar la sesión compartida.'); }
+  } catch (error) { console.error('Error al guardar la sesión compartida:', error); showToast(error.status === 409 ? error.message : 'No se pudo guardar la sesión compartida.'); }
 }
 
 function navigate(view) {
@@ -3413,9 +3421,66 @@ function emptyState(title, copy, view, action) {
 }
 
 
-function activeCharacters(campaign = state) {
-  return (campaign?.characters || []).filter(character => !isRetiredCharacter(character));
+const rosterStatusLabels = { active: "Activo", dead: "Muerto", unavailable: "Fuera de servicio" };
+function getRosterStatus(character) {
+  const status = character?.metadata?.rosterStatus;
+  return status === "dead" || status === "unavailable" ? status : "active";
 }
+function activeCharacters(campaign = state) {
+  return (campaign?.characters || []).filter(character => !isRetiredCharacter(character) && getRosterStatus(character) === "active");
+}
+
+const rosterStatusDialog = $("#character-status");
+const rosterStatusSelect = $("#character-status-value");
+let rosterStatusTarget = null;
+let rosterStatusSaving = false;
+function openRosterStatus(characterId) {
+  if (!state || isSummaryOnlyMode()) return;
+  const character = state.characters.find(item => item.id === characterId);
+  if (!character || isRetiredCharacter(character)) return;
+  rosterStatusTarget = { campaignId: state.id, characterId, previous: getRosterStatus(character) };
+  $("#character-status-name").textContent = character.name;
+  $("#character-status-error").textContent = "";
+  rosterStatusSelect.value = rosterStatusTarget.previous;
+  rosterStatusDialog.showModal();
+}
+$("#character-status-cancel").addEventListener("click", () => rosterStatusDialog.close());
+rosterStatusDialog.addEventListener("cancel", event => { if (rosterStatusSaving) event.preventDefault(); });
+$("#character-status-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const target = rosterStatusTarget;
+  if (!target || rosterStatusSaving || state?.id !== target.campaignId || isSummaryOnlyMode()) return;
+  const status = rosterStatusSelect.value;
+  if (!Object.hasOwn(rosterStatusLabels, status)) return;
+  if (status === target.previous) { rosterStatusDialog.close(); return; }
+  const character = state.characters.find(item => item.id === target.characterId);
+  if (!character || isRetiredCharacter(character)) return;
+  rosterStatusSaving = true;
+  const controls = [rosterStatusSelect, $("#character-status-save"), $("#character-status-cancel")];
+  controls.forEach(control => { control.disabled = true; });
+  $("#character-status-error").textContent = "";
+  try {
+    let metadata = { ...character.metadata };
+    if (USE_REMOTE_STORAGE) {
+      const result = await remoteStorage.setCharacterStatus(target.campaignId, target.characterId, status);
+      metadata = result.character.metadata || {};
+    } else if (status === "active") delete metadata.rosterStatus;
+    else metadata.rosterStatus = status;
+    if (state?.id === target.campaignId) {
+      state.characters = state.characters.map(item => item.id === target.characterId ? { ...item, metadata } : item);
+      saveState();
+      renderAll();
+      renderSessionForm();
+    }
+    rosterStatusDialog.close();
+    showToast(status === "active" ? "Personaje reincorporado a futuras sesiones." : "Estado guardado. La ficha y el historial se conservan.");
+  } catch (error) {
+    $("#character-status-error").textContent = error.status === 409 ? error.message : "No se pudo guardar el estado. Inténtalo nuevamente.";
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+    rosterStatusSaving = false;
+  }
+});
 function canUseSuccession() {
   if (!state || isSummaryOnlyMode() || getCampaignSystem().id !== 'dnd5e2024') return false;
   if (USE_REMOTE_STORAGE) return Boolean(state.passwordHash);
@@ -3618,14 +3683,15 @@ function renderCharacters() {
       ? `${formatCyberpunkLedgerLine(cyberpunkLedger)} | ${formatCyberpunkLastSessionLine(cyberpunkLedger)}`
       : (progress.next ? `${formatResource(progress.remaining)} para subir` : system.maxProgressText);
     const noteExcerpt = compactText(character.notes?.plainText || '', 130);
+    const rosterStatus = getRosterStatus(character);
     return `<article class="character-row">
       ${characterAvatar(character)}
       <div class="character-meta"><h3>${escapeHTML(character.name)}</h3><p>${escapeHTML(character.className || `Sin ${system.roleLabel.toLowerCase()}`)} · ${progressLabel}${character.player ? ` · ${escapeHTML(character.player)}` : ''}</p>${noteExcerpt ? `<p class="character-note-excerpt">${escapeHTML(noteExcerpt)}</p>` : ''}</div>
       <div class="xp-amount">${formatResource(character.xp)}<small>${progressHelp}</small></div>
 
-      <div class="row-actions">${isRetiredCharacter(character)
+      <div class="row-actions">${rosterStatus !== "active" ? `<span class="character-roster-status" data-status="${rosterStatus}">${rosterStatusLabels[rosterStatus]}</span>` : ""}${isRetiredCharacter(character)
         ? '<span class="succession-retired">Retirado</span>'
-        : `<button class="text-button edit-character" data-id="${character.id}">Editar</button>${canUseSuccession() && character.kind !== 'npc' && character.metadata?.kind !== 'npc' ? `<button class="text-button" data-succession-from="${escapeHTML(character.id)}">Traspasar PX</button>` : ''}<button class="text-button danger-button delete-character" data-id="${character.id}">Eliminar</button>`}</div>
+        : `<button class="text-button edit-character" data-id="${character.id}">Editar</button>${canUseSuccession() && character.kind !== 'npc' && character.metadata?.kind !== 'npc' ? `<button class="text-button" data-succession-from="${escapeHTML(character.id)}">Traspasar PX</button>` : ''}<button class="text-button" data-roster-status-id="${escapeHTML(character.id)}">Cambiar estado</button>${rosterStatus === "active" ? `<button class="text-button danger-button delete-character" data-id="${character.id}">Eliminar</button>` : ""}`}</div>
       ${character.metadata?.xpSuccession?.outgoing ? `<p class="succession-trace">Relevado por ${escapeHTML(character.metadata.xpSuccession.outgoing.toName)} · ${formatResource(character.metadata.xpSuccession.outgoing.inheritedXp)} heredados.</p>` :
         character.metadata?.xpSuccession?.incoming ? `<p class="succession-trace">Relevo de ${escapeHTML(character.metadata.xpSuccession.incoming.fromName)} · ${formatResource(character.metadata.xpSuccession.incoming.inheritedXp)} iniciales.</p>` : ''}
 
@@ -3651,8 +3717,8 @@ function renderSessionForm() {
   $('#session-number').value = sessionStats.latest ? sessionStats.latest + 1 : 1;
   if (!$('#session-date').value) $('#session-date').value = new Date().toISOString().slice(0, 10);
   const attendance = $('#attendance-list');
-  if (!state.characters.length) {
-    attendance.innerHTML = emptyState('Primero necesitas personajes', `Añade los integrantes de la campaña antes de repartir ${system.resourceName}.`, 'characters', 'Añadir personajes');
+  if (!activeCharacters().length) {
+    attendance.innerHTML = emptyState('No hay personajes activos', `Añade los integrantes de la campaña antes de repartir ${system.resourceName}.`, 'characters', 'Añadir personajes');
     $('#individual-bonuses').innerHTML = '';
     updateDistribution();
     return;
@@ -3899,7 +3965,9 @@ async function saveSession(event) {
   event.preventDefault();
   const savedCampaignId = activeCampaignId;
   const distribution = getDistribution();
-  if (!state.characters.length) return showToast('Añade personajes antes de crear una sesión.');
+  const eligible = new Set(activeCharacters().map(character => character.id));
+  if (distribution.some(item => !eligible.has(item.characterId))) return showToast('Hay personajes que ya no están activos. Revisa la asistencia.');
+  if (!activeCharacters().length) return showToast('No hay personajes activos en la campaña.');
   if (!distribution.length) return showToast('Marca al menos un personaje presente.');
 
   const session = {
@@ -3925,7 +3993,7 @@ async function saveSession(event) {
       openSavedSessionLog(normalizedSession, savedCampaignId);
     } catch (error) {
       console.error('Error al guardar la sesión compartida:', error);
-      showToast('No se pudo guardar la sesión compartida.');
+      showToast(error.status === 409 ? error.message : 'No se pudo guardar la sesión compartida.');
     }
     return;
   }
@@ -4266,6 +4334,12 @@ document.addEventListener('click', async event => {
   const resourceRemoveButton = event.target.closest('[data-resource-remove-type][data-resource-remove-id]');
   if (resourceRemoveButton) {
     detachWorkspaceResource(resourceRemoveButton.dataset.resourceRemoveType, resourceRemoveButton.dataset.resourceRemoveId);
+  }
+
+  const rosterStatusButton = event.target.closest('[data-roster-status-id]');
+  if (rosterStatusButton) {
+    openRosterStatus(rosterStatusButton.dataset.rosterStatusId);
+    return;
   }
 
   const editButton = event.target.closest('.edit-character');

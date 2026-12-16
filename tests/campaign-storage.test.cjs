@@ -306,3 +306,66 @@ test('el relevo guarda retrato y color sin tocar XP, y un reintento no pisa una 
   assert.equal((await save({portrait:'data:image/svg+xml;base64,AAAA'})).status,400);
   assert.equal(calls.filter(p=>p.startsWith('/rpc')).length,before);
 });
+
+test('estado de ficha se guarda separado de identidad y PX; reactivar conserva el historial', async () => {
+  let row = {id:'pc-1', xp:9283.16, name:'Mar', updated_at:'2026-12-16T06:00:00+00:00', metadata:{xpSuccession:{incoming:{id:'relevo-1'}}, other:'keep'}};
+  let writeCount = 0;
+  const stub = {
+    getBearerToken: req => req.token, verifyUnlockToken: (_id, token) => token === 'DM',
+    readBody: async req => req.body,
+    sendError: (_res, error) => { throw error; },
+    sendJson: (res, status, body) => Object.assign(res,{status,body}),
+    supabaseFetch: async (url, options) => {
+      if (url.startsWith('/campaigns?')) return [{password_hash:'hash',access_version:1}];
+      assert.match(url,/campaign_id=eq.camp-1/);
+      if (!options) return [row];
+      writeCount++;
+      assert.equal(options.method,'PATCH');
+      assert.match(url,/updated_at=eq\.2026/);
+      const patch = JSON.parse(options.body);
+      assert.deepEqual(Object.keys(patch).sort(), ['metadata','updated_at']);
+      row = {...row,...patch};
+      return [row];
+    }
+  };
+  const handler = loadHandlerWithStub('../api/campaigns/[id]/characters.js',stub);
+  const request = async (status,token='DM') => {
+    const res = {};
+    await handler({method:'PATCH',query:{id:'camp-1'},token,body:{id:'pc-1',rosterStatus:status,xp:0,name:'Otro'}},res);
+    return res;
+  };
+  await assert.rejects(request('dead','invalid'),{statusCode:401});
+  assert.equal((await request('archived')).status,400);
+  for(const status of ['dead','unavailable','active']){
+    assert.equal((await request(status)).status,200);
+    assert.equal(row.metadata.rosterStatus,status==='active'?undefined:status);
+    assert.equal(row.metadata.xpSuccession.incoming.id,'relevo-1');
+    assert.equal(row.metadata.other,'keep');
+    assert.equal(row.name,'Mar');
+    assert.equal(row.xp,9283.16);
+  }
+  row.metadata.xpSuccession.outgoing = {id:'relevo-2'};
+  assert.equal((await request('active')).status,409);
+  assert.equal(writeCount,3);
+});
+
+test('una pestaña desactualizada no puede asignar PX nuevos a personajes inactivos', async () => {
+  for (const rosterStatus of ['dead','unavailable']) {
+    const stub = {
+      getBearerToken: () => 'DM', verifyUnlockToken: () => true,
+      readBody: async req => req.body, sendError: (_res,error) => {throw error;},
+      sendJson: (res,status,body) => Object.assign(res,{status,body}),
+      supabaseFetch: async (url, options) => {
+        assert.equal(options,undefined);
+        if(url.startsWith('/campaigns?')) return [{password_hash:'hash'}];
+        assert.match(url,/select=id,metadata/);
+        return [{id:'pc-1',metadata:{rosterStatus}}];
+      }
+    };
+    const handler=loadHandlerWithStub('../api/campaigns/[id]/sessions.js',stub);
+    const res={};
+    await handler({method:'POST',query:{id:'camp-1'},body:{number:48,date:'2026-12-16',name:'Ensayo',allocations:[{characterId:'pc-1',characterName:'Mar',total:50}],totalAwarded:50}},res);
+    assert.equal(res.status,409);
+    assert.match(res.body.error,/ya no está activo/);
+  }
+});

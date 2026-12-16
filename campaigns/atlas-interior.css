@@ -103,3 +103,14 @@
 .succession-summary p {margin:5px 0;}
 #succession-error:empty {display:none;}
 @media(max-width:430px){.succession-appearance {grid-template-columns:minmax(0,1fr) 86px;gap:9px}.succession-steps li {font-size:11px}}
+
+#character-status {width:min(460px,calc(100% - 24px));max-height:90vh;margin:auto;padding:clamp(16px,4vw,25px);border:1px solid #708479;border-radius:15px;background:#1f332c;color:#eee5d8}
+#character-status::backdrop {background:#07120fbd}
+#character-status label {display:grid;gap:6px;margin:16px 0 10px}
+#character-status select {width:100%;background:#172820;color:#f5eddb;border-color:#74837a}
+#character-status-error {color:#ffb3aa}
+#character-status-error:empty {display:none}
+#character-status footer {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
+.character-roster-status {display:inline-block;padding:4px 8px;border:1px solid currentColor;border-radius:20px;font-size:11px}
+.character-roster-status[data-status="dead"] {border-color:#b97571}
+.character-roster-status[data-status="unavailable"] {border-color:#b49156}

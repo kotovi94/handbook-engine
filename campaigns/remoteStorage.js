@@ -112,6 +112,13 @@ export const remoteStorage = {
     });
   },
 
+  async setCharacterStatus(campaignId, characterId, rosterStatus) {
+    const token = localStorage.getItem(tokenKey(campaignId));
+    return request("/api/campaigns/" + campaignId + "/characters", {
+      method: "PATCH", token, body: JSON.stringify({ id: characterId, rosterStatus }),
+    });
+  },
+
   async deleteCharacter(campaignId, characterId) {
     const token = localStorage.getItem(tokenKey(campaignId));
     return request(`/api/campaigns/${campaignId}/characters`, {
