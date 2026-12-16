@@ -1,4 +1,5 @@
 import { remoteStorage } from './remoteStorage.js';
+import { applySuccession, isRetiredCharacter, previewSuccession } from './characterSuccession.js';
 import {
   CAMPAIGN_MODEL_VERSION,
   CAMPAIGN_VISIBILITY_PRESETS,
@@ -3202,7 +3203,7 @@ function getActiveSessionPreparation() {
 
 function renderSessionPreparation(preparation = getActiveSessionPreparation()) {
   if (!state || !$('#session-preparation-form')) return;
-  if (!preparation) preparation = createSessionPreparation(state, { previousSummary: getLatestSessionSummary(state), participantIds: state.characters.map(character => character.id), date: new Date().toISOString().slice(0, 10) }, uid);
+  if (!preparation) preparation = createSessionPreparation(state, { previousSummary: getLatestSessionSummary(state), participantIds: activeCharacters().map(character => character.id), date: new Date().toISOString().slice(0, 10) }, uid);
   activeSessionPreparationId = preparation.id;
   const data = preparation.data;
   const values = {
@@ -3214,7 +3215,7 @@ function renderSessionPreparation(preparation = getActiveSessionPreparation()) {
   Object.entries(values).forEach(([selector, value]) => { $(selector).value = value || ''; });
   $('#prepare-session-heading').textContent = `Preparar sesión ${data.number}`;
   $('#preparation-participants').innerHTML = state.characters.length
-    ? state.characters.map(character => `<label class="attendance-item"><input type="checkbox" value="${character.id}" data-preparation-participant ${data.participantIds.includes(character.id) ? 'checked' : ''}>${characterAvatar(character, 30, 12)}<b>${escapeHTML(character.name)}</b></label>`).join('')
+    ? activeCharacters().map(character => `<label class="attendance-item"><input type="checkbox" value="${character.id}" data-preparation-participant ${data.participantIds.includes(character.id) ? 'checked' : ''}>${characterAvatar(character, 30, 12)}<b>${escapeHTML(character.name)}</b></label>`).join('')
     : '<p class="helper">Añade personajes antes de preparar asistentes.</p>';
   const dungeons = ensureWorkspace().dmTools.filter(tool => tool.toolType === 'dungeon');
   $('#preparation-dungeons').innerHTML = dungeons.length
@@ -3269,7 +3270,7 @@ function renderTableMode() {
     persistActiveCampaign();
   }
   const data = preparation.data;
-  const participants = state.characters.filter(character => data.participantIds.includes(character.id));
+  const participants = activeCharacters().filter(character => data.participantIds.includes(character.id));
   const dungeons = ensureWorkspace().dmTools.filter(tool => data.dungeonToolIds.includes(tool.id));
   slot.innerHTML = `<article class="table-session-hero"><p class="eyebrow">Sesión ${data.number}</p><h2>${escapeHTML(data.title || preparation.title)}</h2><p>${escapeHTML(data.objectives || 'Sin objetivo principal definido.')}</p></article><div class="table-mode-grid"><section class="panel"><h3>Personajes participantes</h3>${participants.map(character => characterCard(character)).join('') || '<p>Sin participantes.</p>'}</section><section class="panel"><h3>Escenas previstas</h3><p class="preserve-lines">${escapeHTML(data.scenes || 'Sin escenas preparadas.')}</p><h3>Encuentros</h3><p class="preserve-lines">${escapeHTML(data.encounters || 'Sin encuentros preparados.')}</p></section><section class="panel"><h3>PNJ importantes</h3><p class="preserve-lines">${escapeHTML(data.npcs || 'Sin PNJ destacados.')}</p><h3>Recompensas</h3><p class="preserve-lines">${escapeHTML(data.pendingRewards || 'Sin recompensas pendientes.')}</p></section><section class="panel"><h3>Mazmorras asociadas</h3>${dungeons.map(tool => `<button class="table-dungeon-card" type="button" data-open-table-dungeon="${tool.id}"><strong>${escapeHTML(tool.title)}</strong><span>${escapeHTML(tool.summary || 'Abrir notas de dirección')}</span></button>`).join('') || '<p>Sin mazmorras asociadas.</p>'}</section><section class="panel table-dm-notes"><h3>Notas privadas del DM</h3><p class="preserve-lines">${escapeHTML(data.dmNotes || 'Sin notas privadas.')}</p></section></div>`;
 }
@@ -3287,7 +3288,7 @@ function renderFinishSession() {
   $('#finish-items').value = '';
   $('#finish-conditions').value = '';
   $('#finish-character-notes').value = '';
-  const participants = state.characters.filter(character => data.participantIds.includes(character.id));
+  const participants = activeCharacters().filter(character => data.participantIds.includes(character.id));
   $('#finish-participants').innerHTML = participants.map(character => `<label class="finish-participant"><span>${characterAvatar(character, 30, 12)}<b>${escapeHTML(character.name)}</b></span><input class="finish-xp" data-character-id="${character.id}" type="number" min="0" step="1" value="0" aria-label="Experiencia para ${escapeHTML(character.name)}"></label>`).join('') || '<p>Sin participantes seleccionados.</p>';
 }
 
@@ -3391,8 +3392,8 @@ function renderDashboard() {
     [system.averageStatLabel, averageProgress]
   ].map(([label, value]) => `<article class="stat-card"><span>${label}</span><strong>${value}</strong></article>`).join('');
 
-  $('#dashboard-characters').innerHTML = state.characters.length
-    ? state.characters.map(characterCard).join('')
+  $('#dashboard-characters').innerHTML = activeCharacters().length
+    ? activeCharacters().map(characterCard).join('')
     : emptyState('Aún no hay personajes', `Añade a los aventureros de la campaña para comenzar a registrar ${system.resourceName}.`, 'characters', 'Crear primer personaje');
 
   const recent = [...state.sessions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 4);
@@ -3410,6 +3411,60 @@ function emptyState(title, copy, view, action) {
   return `<div class="empty-state"><h3>${title}</h3><p>${copy}</p>${button}</div>`;
 }
 
+
+function activeCharacters(campaign = state) {
+  return (campaign?.characters || []).filter(character => !isRetiredCharacter(character));
+}
+const successionEnabled = window.location.hostname === '127.0.0.1'
+  && new URLSearchParams(window.location.search).has('relevo-demo');
+const successionProgression = { getLevel, thresholds: XP_THRESHOLDS };
+let successionDraft = null;
+
+function updateSuccessionPreview() {
+  if (!successionDraft) return;
+  try {
+    const p = previewSuccession(state, successionDraft.id, $('#succession-mode').value, successionProgression);
+    $('#succession-from').textContent = (p.source.player ? p.source.player + ' · ' : '') + p.source.name;
+    $('#succession-summary').textContent = 'Ficha anterior: ' + formatResource(p.before) + ' históricos. Nueva ficha: ' + formatResource(p.inherited) + ', nivel ' + p.level + '.';
+    successionDraft.expectedXp = p.before;
+    $('#succession-error').textContent = '';
+  } catch (error) { $('#succession-error').textContent = error.message; }
+}
+$('#character-list').addEventListener('click', event => {
+  const button = event.target.closest('[data-succession-from]');
+  if (!button || !successionEnabled || USE_REMOTE_STORAGE || isSummaryOnlyMode()) return;
+  $('#character-succession-form').reset();
+  successionDraft = {id:button.dataset.successionFrom, campaignId:state.id};
+  updateSuccessionPreview();
+  $('#character-succession').showModal();
+});
+$('#succession-mode').addEventListener('change', updateSuccessionPreview);
+$('#succession-cancel').addEventListener('click', () => $('#character-succession').close());
+$('#character-succession-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!successionEnabled || USE_REMOTE_STORAGE || !successionDraft || state?.id !== successionDraft.campaignId || isSummaryOnlyMode()) return;
+  try {
+    const currentPortfolio = loadPortfolio();
+    const current = currentPortfolio.campaigns.find(c => c.id === successionDraft.campaignId);
+    if (!current) throw new Error('No se encontró la campaña en este navegador.');
+    const next = normalizeCampaign(applySuccession(current, {
+      fromId: successionDraft.id, expectedXp: successionDraft.expectedXp,
+      name: $('#succession-name').value, className: $('#succession-class').value,
+      mode: $('#succession-mode').value, toId: uid(), eventId: uid(),
+      now: new Date().toISOString(),
+    }, successionProgression));
+    const nextPortfolio = {...currentPortfolio, campaigns: currentPortfolio.campaigns.map(c => c.id === current.id ? next : c)};
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextPortfolio));
+    state = next;
+    portfolio = nextPortfolio;
+    $('#character-succession').close();
+    successionDraft = null;
+    resetCharacterForm();
+    renderAll();
+    showToast('Relevo registrado. El historial anterior se mantuvo.');
+  } catch (error) { $('#succession-error').textContent = error.message; }
+});
+
 function renderCharacters() {
   const system = getCampaignSystem();
   $('#character-list').innerHTML = state.characters.length ? state.characters.map(character => {
@@ -3424,7 +3479,13 @@ function renderCharacters() {
       ${characterAvatar(character)}
       <div class="character-meta"><h3>${escapeHTML(character.name)}</h3><p>${escapeHTML(character.className || `Sin ${system.roleLabel.toLowerCase()}`)} · ${progressLabel}${character.player ? ` · ${escapeHTML(character.player)}` : ''}</p>${noteExcerpt ? `<p class="character-note-excerpt">${escapeHTML(noteExcerpt)}</p>` : ''}</div>
       <div class="xp-amount">${formatResource(character.xp)}<small>${progressHelp}</small></div>
-      <div class="row-actions"><button class="text-button edit-character" data-id="${character.id}">Editar</button><button class="text-button danger-button delete-character" data-id="${character.id}">Eliminar</button></div>
+
+      <div class="row-actions">${isRetiredCharacter(character)
+        ? '<span class="succession-retired">Retirado</span>'
+        : `<button class="text-button edit-character" data-id="${character.id}">Editar</button>${successionEnabled && character.kind !== 'npc' && system.id === 'dnd5e2024' ? `<button class="text-button" data-succession-from="${escapeHTML(character.id)}">Traspasar PX</button>` : ''}<button class="text-button danger-button delete-character" data-id="${character.id}">Eliminar</button>`}</div>
+      ${character.metadata?.xpSuccession?.outgoing ? `<p class="succession-trace">Relevado por ${escapeHTML(character.metadata.xpSuccession.outgoing.toName)} · ${formatResource(character.metadata.xpSuccession.outgoing.inheritedXp)} heredados.</p>` :
+        character.metadata?.xpSuccession?.incoming ? `<p class="succession-trace">Relevo de ${escapeHTML(character.metadata.xpSuccession.incoming.fromName)} · ${formatResource(character.metadata.xpSuccession.incoming.inheritedXp)} iniciales.</p>` : ''}
+
     </article>`;
   }).join('') : emptyState('Sin aventureros', 'Usa el formulario para añadir el primer personaje de la campaña.', '', '');
 }
@@ -3453,7 +3514,7 @@ function renderSessionForm() {
     updateDistribution();
     return;
   }
-  attendance.innerHTML = state.characters.map(character => `
+  attendance.innerHTML = activeCharacters().map(character => `
     <label class="attendance-item"><input class="attendance-check" type="checkbox" value="${character.id}" checked>${characterAvatar(character, 30, 12)}<b>${escapeHTML(character.name)}</b><small>${system.id === 'cyberpunkRed' ? formatResource(character.xp) : `Nivel ${getLevel(character.xp)}`}</small></label>`).join('');
   $('#individual-bonuses').innerHTML = system.id === 'cyberpunkRed' ? renderCyberpunkAwards() : renderDndAwards();
   updateDistribution();
@@ -3461,7 +3522,7 @@ function renderSessionForm() {
 
 function renderDndAwards() {
   const system = getCampaignSystem();
-  return state.characters.map(character => {
+  return activeCharacters().map(character => {
     const level = getLevel(character.xp);
     const tier = getDndRewardTier(level);
     return `
@@ -3511,7 +3572,7 @@ function updateDndAwardRow(row) {
 }
 
 function renderCyberpunkAwards() {
-  return state.characters.map(character => {
+  return activeCharacters().map(character => {
     const defaultColumn = getDefaultCyberpunkColumn(character);
     return `
     <div class="bonus-item cyberpunk-award" data-character="${character.id}">
@@ -4288,7 +4349,7 @@ $('#new-session-preparation').addEventListener('click', () => {
   activeSessionPreparationId = '';
   renderSessionPreparation(createSessionPreparation(state, {
     previousSummary: getLatestSessionSummary(state),
-    participantIds: state.characters.map(character => character.id),
+    participantIds: activeCharacters().map(character => character.id),
     date: new Date().toISOString().slice(0, 10),
   }, uid));
 });

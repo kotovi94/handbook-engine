@@ -67,3 +67,11 @@
   #campaign-app .topbar:not(.has-banner) .primary-button {max-width:100%;white-space:normal}
   #campaign-app .view > .section-heading.no-top {gap:8px;flex-wrap:wrap}
 }
+
+#character-succession {width:min(520px,calc(100% - 24px));max-height:90vh;margin:auto;border:1px solid #708479;border-radius:15px;padding:20px;color:#eee5d8;background:#1f332c;}
+#character-succession select,#character-succession input {background:#172820;color:#f5eddb;border-color:#74837a;}
+#character-succession .eyebrow,#succession-summary {color:#f0c488;}
+#character-succession::backdrop {background:#07120fbd}
+#succession-error {color:#ffb3aa}
+.succession-trace {grid-column:2 / -1;margin:0;color:var(--muted);font-size:12px}
+.succession-retired {display:inline-block;padding:4px 7px;border:1px solid var(--line);border-radius:20px;color:var(--muted);font-size:11px}

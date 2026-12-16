@@ -626,6 +626,28 @@
     </div>
   </div>
 
+
+  <dialog id="character-succession" aria-labelledby="succession-title">
+    <form id="character-succession-form">
+      <p class="eyebrow">PRUEBA LOCAL · D&D</p>
+      <h2 id="succession-title">Relevo de personaje</h2>
+      <p id="succession-from"></p>
+      <label>Nombre del personaje nuevo<input id="succession-name" autofocus required maxlength="60"></label>
+      <label>Clase nueva (opcional)<input id="succession-class" maxlength="40"></label>
+      <label>Progreso inicial<select id="succession-mode">
+        <option value="exact">Mismos PX exactos</option>
+        <option value="level">Mismo nivel, desde su mínimo</option>
+      </select></label>
+      <p id="succession-summary" aria-live="polite"></p>
+      <p>El anterior quedará retirado: no participará en nuevas sesiones. Su ficha y las sesiones pasadas se conservan.</p>
+      <p id="succession-error" role="alert"></p>
+      <div class="form-actions">
+        <button type="button" class="secondary-button" id="succession-cancel">Cancelar</button>
+        <button type="submit" class="primary-button">Confirmar relevo</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="/campaigns/app.js"></script>
   <script type="module" src="/campaigns/atlas-living.js"></script>
