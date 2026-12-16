@@ -244,3 +244,34 @@ test('reconstruye los totales de la última sesión sin volver a aplicar experie
     currentLevel: 2,
   }]);
 });
+
+const cap='f1111111-1111-4111-8111-111111111111';
+const characterId='f2222222-2222-4222-8222-222222222222';
+const operationId='f3333333-3333-4333-8333-333333333333';
+const input={fromId:characterId,requestId:operationId,name:'Bruma',className:'Bardo',mode:'exact',expectedXp:9283.16};
+
+test('el relevo compartido exige desbloqueo antes de llamar la base',async()=>{
+  let writes=0;
+  const handler=loadHandlerWithStub('../api/campaigns/[id]/succession.js',{
+    getBearerToken:()=>'', verifyUnlockToken:()=>false, readBody:async()=>input,
+    supabaseFetch:async(path)=>{if(path.startsWith('/rpc'))writes++;return [{id:cap,system_id:'dnd5e2024',password_hash:'protected',access_version:3}]},
+    sendJson:(res,status,body)=>Object.assign(res,{status,body}),
+  });
+  const res={};await handler({query:{id:cap},method:'POST'},res);
+  assert.equal(res.status,401);assert.equal(writes,0);
+});
+
+test('el relevo valida datos y manda una sola operación autenticada y transaccional',async()=>{
+  const requests=[];
+  const handler=loadHandlerWithStub('../api/campaigns/[id]/succession.js',{
+    getBearerToken:()=> 'token',verifyUnlockToken:(id,token,version)=>id===cap&&token==='token'&&version===3,readBody:async req=>req.body,
+    supabaseFetch:async(path,opts)=>{ if(path.startsWith('/rpc')){requests.push([path,JSON.parse(opts.body)]);return {inheritedXp:9283.16};}return [{id:cap,system_id:'dnd5e2024',password_hash:'protected',access_version:3}]},
+    sendJson:(res,status,body)=>Object.assign(res,{status,body}),
+  });
+  const invalid={};await handler({query:{id:cap},method:'POST',body:{...input,expectedXp:-12}},invalid);
+  assert.equal(invalid.status,400);assert.equal(requests.length,0);
+  const ok={};await handler({query:{id:cap},method:'POST',body:input},ok);
+  assert.equal(ok.status,200);assert.equal(requests.length,1);
+  assert.equal(requests[0][0],'/rpc/d20_releve_character');
+  assert.deepEqual(requests[0][1],{p_campaign:cap,p_source:characterId,p_access_version:3,p_expected_xp:9283.16,p_name:'Bruma',p_class_name:'Bardo',p_mode:'exact',p_request_id:operationId});
+});

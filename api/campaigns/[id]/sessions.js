@@ -77,7 +77,15 @@ module.exports = async function handler(req, res) {
     if (req.method === "POST") {
       const body = await readBody(req);
       const payload = normalizeSessionPayload(body);
-      const appliedCharacters = await applyAllocations(id, payload.allocations || [], 1);
+      const allocations = payload.allocations || [];
+      if (allocations.length) {
+        const roster = await supabaseFetch(`/characters?campaign_id=eq.${encodeURIComponent(id)}&select=id,metadata`);
+        const retired = new Set(roster.filter(character => character.metadata?.xpSuccession?.outgoing).map(character => character.id));
+        if (allocations.some(allocation => retired.has(allocation.characterId))) {
+          return sendJson(res,409,{error:"Hay un personaje retirado en el reparto. Recarga la campaña antes de guardar."});
+        }
+      }
+      const appliedCharacters = await applyAllocations(id, allocations, 1);
       const [session] = await supabaseFetch("/sessions?select=*", {
         method: "POST",
         headers: { prefer: "return=representation" },

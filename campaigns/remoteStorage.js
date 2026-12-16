@@ -121,6 +121,13 @@ export const remoteStorage = {
     });
   },
 
+  async transferCharacterXp(campaignId, data) {
+    const token = localStorage.getItem(tokenKey(campaignId));
+    return request(`/api/campaigns/${campaignId}/succession`, {
+      method: "POST", token, body: JSON.stringify(data),
+    });
+  }
+
   async saveSession(campaignId, session, options = {}) {
     const token = localStorage.getItem(tokenKey(campaignId));
     const isNew = Boolean(options.isNew);

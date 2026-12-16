@@ -22,6 +22,17 @@ async function requireUnlocked(req, campaignId) {
   }
 }
 
+function ordinaryCharacterMetadata(raw) {
+  const metadata = {...(raw || {})};
+  delete metadata.xpSuccession;
+  return metadata;
+}
+
+async function getCharacterMetadata(campaignId, characterId) {
+  const [record] = await supabaseFetch(`/characters?id=eq.${encodeURIComponent(characterId)}&campaign_id=eq.${encodeURIComponent(campaignId)}&select=metadata`);
+  return record?.metadata;
+}
+
 module.exports = async function handler(req, res) {
   try {
     const { id } = req.query;
@@ -42,7 +53,7 @@ module.exports = async function handler(req, res) {
           color: payload.color || "#b97a45",
           portrait: payload.portrait,
           notes: payload.notes,
-          metadata: payload.metadata,
+          metadata: ordinaryCharacterMetadata(payload.metadata),
         }),
       });
       return sendJson(res, 201, { character });
@@ -62,19 +73,27 @@ module.exports = async function handler(req, res) {
       };
       if (body.notes !== undefined) patch.notes = payload.notes || {};
       if (body.metadata !== undefined) {
-        patch.metadata = payload.metadata;
+        const current = await getCharacterMetadata(id,payload.id);
+        if (current?.xpSuccession?.outgoing) return sendJson(res,409,{error:"Ese personaje está retirado."});
+        patch.metadata = {
+          ...ordinaryCharacterMetadata(payload.metadata),
+          ...(current?.xpSuccession ? {xpSuccession:current.xpSuccession} : {}),
+        };
       }
-      const [character] = await supabaseFetch(`/characters?id=eq.${encodeURIComponent(payload.id)}&campaign_id=eq.${encodeURIComponent(id)}&select=*`, {
+      const [character] = await supabaseFetch(`/characters?id=eq.${encodeURIComponent(payload.id)}&campaign_id=eq.${encodeURIComponent(id)}&metadata-%3ExpSuccession-%3E%3Eoutgoing=is.null&select=*`, {
         method: "PATCH",
         headers: { prefer: "return=representation" },
         body: JSON.stringify(patch),
       });
+      if (!character) return sendJson(res,409,{error:"El personaje no está disponible para editar."});
       return sendJson(res, 200, { character });
     }
 
     if (req.method === "DELETE") {
       const body = await readBody(req);
-      await supabaseFetch(`/characters?id=eq.${encodeURIComponent(body.id)}&campaign_id=eq.${encodeURIComponent(id)}`, {
+      const current = await getCharacterMetadata(id,body.id);
+      if (current?.xpSuccession) return sendJson(res,409,{error:"Ese personaje tiene un relevo en su historial y no se puede eliminar."});
+      await supabaseFetch(`/characters?id=eq.${encodeURIComponent(body.id)}&campaign_id=eq.${encodeURIComponent(id)}&metadata-%3E%3ExpSuccession=is.null`, {
         method: "DELETE",
       });
       return sendJson(res, 200, { ok: true });

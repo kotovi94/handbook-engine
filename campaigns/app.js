@@ -3381,11 +3381,12 @@ function renderDashboard() {
   const system = getCampaignSystem();
   const sessionStats = getSessionStats(state);
   const totalAwarded = state.sessions.reduce((sum, session) => sum + session.totalAwarded, 0);
-  const averageProgress = state.characters.length
-    ? (state.characters.reduce((sum, character) => sum + (system.id === 'cyberpunkRed' ? Number(character.xp || 0) : getLevel(character.xp)), 0) / state.characters.length).toFixed(1)
+  const roster = activeCharacters();
+  const averageProgress = roster.length
+    ? (roster.reduce((sum, character) => sum + (system.id === 'cyberpunkRed' ? Number(character.xp || 0) : getLevel(character.xp)), 0) / roster.length).toFixed(1)
     : '—';
   $('#stats-grid').innerHTML = [
-    ['Personajes', state.characters.length],
+    ['Personajes activos', roster.length],
     ['Sesión actual', sessionStats.latest || 0],
     ['Registros', sessionStats.registered],
     [`${system.unit} otorgados`, formatNumber(totalAwarded)],
@@ -3415,8 +3416,12 @@ function emptyState(title, copy, view, action) {
 function activeCharacters(campaign = state) {
   return (campaign?.characters || []).filter(character => !isRetiredCharacter(character));
 }
-const successionEnabled = window.location.hostname === '127.0.0.1'
-  && new URLSearchParams(window.location.search).has('relevo-demo');
+function canUseSuccession() {
+  if (!state || isSummaryOnlyMode() || getCampaignSystem().id !== 'dnd5e2024') return false;
+  if (USE_REMOTE_STORAGE) return Boolean(state.passwordHash);
+  return window.location.hostname === '127.0.0.1'
+    && new URLSearchParams(window.location.search).has('relevo-demo');
+}
 const successionProgression = { getLevel, thresholds: XP_THRESHOLDS };
 let successionDraft = null;
 
@@ -3432,17 +3437,45 @@ function updateSuccessionPreview() {
 }
 $('#character-list').addEventListener('click', event => {
   const button = event.target.closest('[data-succession-from]');
-  if (!button || !successionEnabled || USE_REMOTE_STORAGE || isSummaryOnlyMode()) return;
+  if (!button || !canUseSuccession()) return;
   $('#character-succession-form').reset();
-  successionDraft = {id:button.dataset.successionFrom, campaignId:state.id};
+  successionDraft = {id:button.dataset.successionFrom, campaignId:state.id, requestId:uid(), busy:false};
   updateSuccessionPreview();
   $('#character-succession').showModal();
 });
 $('#succession-mode').addEventListener('change', updateSuccessionPreview);
 $('#succession-cancel').addEventListener('click', () => $('#character-succession').close());
-$('#character-succession-form').addEventListener('submit', event => {
+$('#character-succession-form').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!successionEnabled || USE_REMOTE_STORAGE || !successionDraft || state?.id !== successionDraft.campaignId || isSummaryOnlyMode()) return;
+  if (!canUseSuccession() || !successionDraft || successionDraft.busy || state?.id !== successionDraft.campaignId) return;
+  if (USE_REMOTE_STORAGE) {
+    const draft = successionDraft;
+    const button = $('#character-succession-form button[type="submit"]');
+    draft.busy = true;
+    button.disabled = true;
+    $('#succession-error').textContent = '';
+    let saved = false;
+    try {
+      await remoteStorage.transferCharacterXp(draft.campaignId, {
+        fromId: draft.id, expectedXp: draft.expectedXp, requestId: draft.requestId,
+        name: $('#succession-name').value, className: $('#succession-class').value,
+        mode: $('#succession-mode').value,
+      });
+      saved = true;
+      $('#character-succession').close();
+      successionDraft = null;
+      if (activeCampaignId === draft.campaignId) await reloadActiveCampaign();
+      resetCharacterForm();
+      showToast('Relevo registrado. El historial anterior se mantuvo.');
+    } catch (error) {
+      if (saved) showToast('Relevo guardado. Recarga la campaña para ver el resultado.');
+      else $('#succession-error').textContent = error.message;
+    } finally {
+      draft.busy = false;
+      button.disabled = false;
+    }
+    return;
+  }
   try {
     const currentPortfolio = loadPortfolio();
     const current = currentPortfolio.campaigns.find(c => c.id === successionDraft.campaignId);
@@ -3482,7 +3515,7 @@ function renderCharacters() {
 
       <div class="row-actions">${isRetiredCharacter(character)
         ? '<span class="succession-retired">Retirado</span>'
-        : `<button class="text-button edit-character" data-id="${character.id}">Editar</button>${successionEnabled && character.kind !== 'npc' && system.id === 'dnd5e2024' ? `<button class="text-button" data-succession-from="${escapeHTML(character.id)}">Traspasar PX</button>` : ''}<button class="text-button danger-button delete-character" data-id="${character.id}">Eliminar</button>`}</div>
+        : `<button class="text-button edit-character" data-id="${character.id}">Editar</button>${canUseSuccession() && character.kind !== 'npc' && character.metadata?.kind !== 'npc' ? `<button class="text-button" data-succession-from="${escapeHTML(character.id)}">Traspasar PX</button>` : ''}<button class="text-button danger-button delete-character" data-id="${character.id}">Eliminar</button>`}</div>
       ${character.metadata?.xpSuccession?.outgoing ? `<p class="succession-trace">Relevado por ${escapeHTML(character.metadata.xpSuccession.outgoing.toName)} · ${formatResource(character.metadata.xpSuccession.outgoing.inheritedXp)} heredados.</p>` :
         character.metadata?.xpSuccession?.incoming ? `<p class="succession-trace">Relevo de ${escapeHTML(character.metadata.xpSuccession.incoming.fromName)} · ${formatResource(character.metadata.xpSuccession.incoming.inheritedXp)} iniciales.</p>` : ''}
 
