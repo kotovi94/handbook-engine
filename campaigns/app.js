@@ -367,7 +367,9 @@ function resolveCampaignAppearance(preference = 'auto') {
 function applyCampaignAppearance() {
   const app = $('#campaign-app');
   app.dataset.appearance = resolveCampaignAppearance(app.dataset.appearancePreference);
-  $('#campaign-mode-select').value = campaignAppearanceOverride;
+  $$('#campaign-mode-control input[type="radio"]').forEach(option => {
+    option.checked = option.value === campaignAppearanceOverride;
+  });
 }
 
 function applyGlobalAppearance() {
@@ -4752,8 +4754,8 @@ $('#hero-new-campaign').addEventListener('click', event => openNewCampaignModal(
 $('#campaigns-mode-toggle').addEventListener('click', () => {
   setGlobalAppearance(globalAppearance === 'dark' ? 'light' : 'dark');
 });
-$('#campaign-mode-select').addEventListener('change', event => {
-  const selected = event.currentTarget.value;
+$('#campaign-mode-control').addEventListener('change', event => {
+  const selected = event.target.value;
   campaignAppearanceOverride = selected === 'light' || selected === 'dark' ? selected : 'default';
   if (campaignAppearanceOverride === 'default') localStorage.removeItem(CAMPAIGN_MODE_STORAGE_KEY);
   else localStorage.setItem(CAMPAIGN_MODE_STORAGE_KEY, campaignAppearanceOverride);
