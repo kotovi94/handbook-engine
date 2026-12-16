@@ -3315,7 +3315,7 @@ function navigate(view) {
     receipt.hidden = true;
     receipt.replaceChildren();
   }
-  $('.view').forEach(section => section.classList.toggle('active', section.id === `${view}-view`));
+  $$('.view').forEach(section => section.classList.toggle('active', section.id === `${view}-view`));
   $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === view));
   const titles = { dashboard: 'Resumen de campaña', characters: 'Personajes', prepare: 'Preparar próxima sesión', table: 'Modo mesa', 'finish-session': 'Finalizar sesión', 'new-session': 'Registrar nueva sesión', notes: 'Páginas de campaña', board: 'Tablero de conexiones', tools: 'Herramientas DM', log: 'Bitácora de campaña' };
   $('#page-title').textContent = titles[view];
