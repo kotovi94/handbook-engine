@@ -20,7 +20,7 @@ import { animatePolyhedralDice } from "../scripts/dice3d.js";
 
 export function CreatorPage({ stepId = "class" } = {}) {
   const page = document.createElement("section");
-  page.className = "creator-layout";
+  page.className = "creator-layout atlas-workbench";
   let character = getCharacter();
   let activeStepId = creationEngine.getStep(stepId).id;
 
@@ -29,28 +29,32 @@ export function CreatorPage({ stepId = "class" } = {}) {
   function render() {
     character = getCharacter();
     const step = creationEngine.getStep(activeStepId);
+    const steps = creationEngine.getSteps();
+    const stepNumber = steps.findIndex(({ id }) => id === step.id) + 1;
     page.replaceChildren();
 
     const main = document.createElement("div");
     main.className = "section-stack";
-    main.innerHTML = `
-      <div>
-        <p class="page-kicker">Asistente de personaje</p>
-        <h2 class="page-title">${step.title}</h2>
-      </div>
-      <div class="panel"><p>${step.helper}</p></div>
+    const heading = document.createElement("header");
+    heading.className = "atlas-step-heading";
+    heading.innerHTML = `
+      <p class="page-kicker">Paso ${stepNumber} de ${steps.length}</p>
+      <h2 class="page-title">${step.title}</h2>
+      <p class="atlas-step-helper">${step.helper}</p>
     `;
-    main.prepend(CharacterTabs({ active: "creator" }), HeroBanner());
-
-    main.append(Stepper({
-      steps: creationEngine.getSteps(),
+    const banner = HeroBanner();
+    banner.setAttribute("data-atlas-pointer", "");
+    main.append(CharacterTabs({ active: "creator" }), banner);
+    const stepper = Stepper({
+      steps,
       activeStepId,
       onStepSelect(nextStepId) {
         activeStepId = nextStepId;
         render();
+        page.querySelector(".stepper-item.is-active")?.focus({ preventScroll: true });
       },
-    }));
-
+    });
+    main.append(stepper, heading);
     main.append(renderStepContent(step.id));
     main.append(renderStepActions(step.id));
 
@@ -62,6 +66,7 @@ export function CreatorPage({ stepId = "class" } = {}) {
         render();
       },
     }));
+
   }
 
   function renderStepContent(currentStepId) {

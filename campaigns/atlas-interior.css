@@ -1,0 +1,69 @@
+
+/* Named areas get different surfaces; the calendar, board and game rules are unchanged. */
+#campaign-app {
+  --folio-light:#f9eed9;--folio-gold:#f2c68a;--folio-muted:#c8ded3;
+  --folio-tone:#204c40;--folio-night:#122a23;
+}
+#campaign-app:has(:is(#notes-view,#log-view).active) {--folio-tone:#564937;--folio-night:#28271f}
+#campaign-app:has(:is(#characters-view,#finish-session-view).active) {--folio-tone:#494658;--folio-night:#252934}
+#campaign-app:has(:is(#table-view,#new-session-view).active) {--folio-tone:#37475c;--folio-night:#17272f}
+#campaign-app:has(:is(#board-view,#tools-view).active) {--folio-tone:#2a5060;--folio-night:#142b32}
+#campaign-app .topbar:not(.has-banner) {
+  background:radial-gradient(ellipse 375px 235px at var(--atlas-x,82%) var(--atlas-y,32%),#ffdc9f24,transparent 80%),
+             radial-gradient(ellipse at 79% 12%,var(--folio-tone),transparent 68%),var(--folio-night);
+  border-color:#698479;color:var(--folio-light);
+  box-shadow:inset 0 1px #fff5ce26,0 15px 34px #102b2726;
+}
+#campaign-app[data-appearance="dark"] .topbar:not(.has-banner) {box-shadow:inset 0 1px #fff5ce23,0 16px 33px #060f1160}
+#campaign-app .topbar:not(.has-banner) > div {border-inline-start-color:var(--folio-gold);min-width:0}
+#campaign-app .topbar:not(.has-banner) :is(h1,.eyebrow) {color:var(--folio-light)}
+#campaign-app .topbar:not(.has-banner) .eyebrow {color:var(--folio-gold)}
+#campaign-app .topbar:not(.has-banner) .primary-button {background:var(--folio-gold);color:#182820;box-shadow:0 4px 16px #ffc47833;flex-shrink:0}
+#campaign-app .topbar:not(.has-banner) .primary-button:hover {background:#ffdda9}
+#campaign-app .topbar:not(.has-banner)::after {opacity:.48; background-size:265px auto}
+#campaign-app[data-appearance="dark"] .topbar:not(.has-banner)::after {opacity:.44}
+#campaign-app .topbar:not(.has-banner) button:focus-visible {outline-color:var(--folio-gold)}
+
+#campaign-app .view > .section-heading.no-top {
+  border-bottom:1px solid var(--atlas-hairline);padding-bottom:12px;
+}
+#campaign-app .view :is(.panel,.stat-card,.character-card,.timeline-item,.log-card) h2 {text-wrap:balance}
+#campaign-app .view .panel .panel-heading {gap:11px}
+#campaign-app .stat-card {
+  background-image:linear-gradient(145deg,var(--atlas-sheen),transparent 83%);
+  border-block-start-color:color-mix(in srgb,var(--accent) 40%,var(--line));
+}
+#campaign-app .character-card .character-top {padding-block-end:11px;border-block-end:1px solid var(--atlas-hairline)}
+#campaign-app .character-card :is(.avatar,.portrait) {box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 36%,transparent)}
+#campaign-app .character-row {border-color:var(--atlas-hairline);border-radius:11px}
+#campaign-app .session-header {border-inline-start:4px solid var(--accent)}
+#campaign-app :is(.session-preparation-card,.sticky-summary,.session-flow-actions) {border-block-start:2px solid color-mix(in srgb,var(--accent) 45%,var(--line))}
+#campaign-app .session-total {font-variant-numeric:tabular-nums}
+#campaign-app .table-session-hero {
+  border:1px solid #72877a;border-radius:17px;
+  background:radial-gradient(ellipse at 86% 15%,#3d5d69,transparent 65%),#192b34;
+  box-shadow:inset 0 1px #fce5aa2b,0 12px 28px #151e262c;
+  color:var(--folio-light);
+}
+#campaign-app .table-session-hero .eyebrow {color:var(--folio-gold)}
+#campaign-app .table-session-hero p:not(.eyebrow) {color:var(--folio-muted)}
+#campaign-app .table-dm-notes {border-inline-start:4px solid var(--gold)}
+#campaign-app :is(.workspace-library-panel,.dm-tool-library-panel,.board-toolbox,.board-inspector) {background-image:linear-gradient(145deg,var(--atlas-sheen),transparent 50%)}
+#campaign-app :is(.workspace-editor-panel,.dm-tool-editor-panel) > .panel-heading {
+  border-bottom:1px solid var(--atlas-hairline);padding-block-end:12px;
+}
+#campaign-app :is(.workspace-entry-card.active,.dm-tool-card.active,.board-library-card.in-board) {box-shadow:inset 3px 0 var(--accent)}
+#campaign-app .workspace-preview-shell {border-color:var(--atlas-hairline);border-radius:10px}
+#campaign-app .board-panel .board-toolbar {padding-block-end:7px;border-block-end:1px solid var(--atlas-hairline)}
+#campaign-app .connection-board {border-color:var(--atlas-hairline)}
+#campaign-app .board-node:not(.selected):hover {border-color:color-mix(in srgb,var(--node-color) 77%,var(--line))}
+#campaign-app .log-card-header {background-image:linear-gradient(90deg,var(--atlas-sheen),transparent 78%)}
+#campaign-app .log-card-total {font-variant-numeric:tabular-nums}
+#campaign-app .session-receipt {box-shadow:0 9px 23px #183b241b}
+#campaign-app :is(.panel,.character-card,.stat-card,.log-card) {min-width:0}
+@media(max-width:570px) {
+  #campaign-app .topbar:not(.has-banner) {align-items:flex-start;flex-direction:column;padding:14px 13px;gap:12px}
+  #campaign-app .topbar:not(.has-banner)::after {display:block;width:46%;background-size:185px}
+  #campaign-app .topbar:not(.has-banner) .primary-button {max-width:100%;white-space:normal}
+  #campaign-app .view > .section-heading.no-top {gap:8px;flex-wrap:wrap}
+}

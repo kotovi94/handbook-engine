@@ -1,0 +1,147 @@
+
+/* Atlas application surfaces. Print styles and game/theme colors stay independent. */
+@media screen {
+  #app {
+    --atelier-gold:#ebc38b; --atelier-light:#f6eedc; --atelier-muted:#c3d9ce;
+    --atelier-edge:color-mix(in srgb,var(--color-border) 84%,var(--color-accent));
+    --atelier-tint:color-mix(in srgb,var(--color-accent) 7%,transparent);
+    --atelier-film:linear-gradient(135deg,var(--atelier-tint),transparent 66%);
+    --atelier-glass:color-mix(in srgb,var(--color-surface-raised) 88%,transparent);
+  }
+  #app .app-shell {
+    background:radial-gradient(ellipse at 87% 7%,color-mix(in srgb,var(--color-accent) 10%,transparent),transparent 42rem),
+               radial-gradient(ellipse at 7% 83%,#52908318,transparent 33rem),var(--color-bg);
+  }
+  #app .main-header {background:var(--atelier-glass);box-shadow:0 7px 25px #102c2211}
+  #app .header-actions > :is(a,button) {border:1px solid color-mix(in srgb,var(--color-border) 75%,var(--color-accent));background:var(--color-surface-raised);color:var(--color-accent-strong)}
+  #app .header-actions > :is(a,button):hover {background:var(--color-accent-soft)}
+  #app #app-sidebar {
+    --color-text:#f9f1df;--color-text-muted:#c0d6ca;--color-border:#436058;--color-surface:#18322b;
+    --color-surface-muted:#234038;--color-bg:#122720;--color-accent:#f1c48a;--color-accent-soft:#315247;
+    --color-accent-strong:#ffe5be;--color-focus:#f6cd8f;
+    background:radial-gradient(ellipse at 0 0,#436f574a,transparent 58%),linear-gradient(145deg,#1a372d,#0f241f 77%);
+    color:var(--color-text);box-shadow:inset -1px 0 #b9e8cc26,12px 0 34px #132d2220;
+  }
+  #app-sidebar .sidebar-brand-logo {filter:drop-shadow(0 2px 8px #0008)}
+  #app-sidebar .nav-section-title {letter-spacing:.12em;color:#a8c3b5}
+  #app-sidebar .nav-link {border:1px solid transparent;border-radius:9px}
+  #app-sidebar .nav-link:is(:hover,.is-active) {border-color:#edc49148;background:linear-gradient(100deg,#edca871f,#7be4b91a),#223c34}
+  #app-sidebar .nav-link.is-active {box-shadow:inset 3px 0 var(--atelier-gold);color:#fff3dd}
+  #app-sidebar .nav-link.is-active .nav-link-icon {color:#1c2b24}
+  #app-sidebar :is(a,button,select):focus-visible {outline:2px solid var(--atelier-gold);outline-offset:2px}
+
+  /* Navigation headers vary by module, without affecting filters or controls. */
+  #page-root {--cover-tone:#1e4a40;--cover-quiet:#102620}
+  #page-root:has(.character-library-page,.character-context-bar) {--cover-tone:#2c5247;--cover-quiet:#122b26}
+  #page-root:has(.quick-query-panel) {--cover-tone:#315063;--cover-quiet:#122730}
+  #page-root:has(.dungeon-generator-page) {--cover-tone:#505742;--cover-quiet:#24291f}
+  #page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header):not(.atlas-step-heading) {
+    position:relative;isolation:isolate;max-width:none;min-width:0;border:1px solid #678378;
+    border-radius:17px;padding:clamp(15px,2.9vw,30px) clamp(16px,3vw,34px);
+    background:radial-gradient(ellipse at 82% 17%,var(--cover-tone),transparent 66%),var(--cover-quiet);
+    color:var(--atelier-light);box-shadow:inset 0 1px #ffebba24,0 11px 33px #0a2a2624;
+  }
+  #page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header):not(.atlas-step-heading)::after {
+    content:"";position:absolute;z-index:-1;pointer-events:none;inset:0 0 0 auto;width:clamp(102px,37%,325px);
+    background:url('/campaigns/atlas-companion.svg') center 48% / min(110%,300px) auto no-repeat;
+    opacity:.31;mask-image:linear-gradient(100deg,transparent,#000 44%);
+  }
+  #page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header):not(.atlas-step-heading) :is(.page-title,.page-kicker,p:not(.page-kicker)) {color:inherit}
+  #page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header):not(.atlas-step-heading) .page-kicker {color:var(--atelier-gold)}
+  #page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header):not(.atlas-step-heading) p:not(.page-kicker) {color:var(--atelier-muted)}
+  #page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header):not(.atlas-step-heading) :is(a,button):focus-visible {outline-color:var(--atelier-gold)}
+  #page-root :is(.character-library-header,.dungeon-page-header) .button {background:var(--atelier-gold);color:#1b2821;box-shadow:0 5px 20px #e8b96c28}
+  #page-root .page-title {font-family:Georgia,"Times New Roman",serif;line-height:1.04;letter-spacing:-.025em;text-wrap:balance}
+  #page-root .section-title {font-family:Georgia,"Times New Roman",serif}
+  #page-root :is(.content-card,.reference-card,.character-library-card,.filter-bar,.reference-filter-shell,.quick-query-panel,.campaign-handoff-panel,.sheet-section,.pending-panel,.calculation-box,.progression-list) {
+    border-color:var(--atelier-edge);border-radius:14px;
+  }
+  #page-root :is(.content-card,.reference-card,.character-library-card,.quick-query-panel,.calculation-box,.progression-list,.dungeon-config-panel,.dungeon-section-card,.dungeon-summary-panel) {
+    background-image:var(--atelier-film);box-shadow:0 9px 23px color-mix(in srgb,var(--cover-quiet) 8%,transparent);
+  }
+  #page-root :is(.content-card,.reference-card,.character-library-card):is(:focus-within,:hover) {
+    border-color:color-mix(in srgb,var(--color-accent) 48%,var(--color-border));
+  }
+  #page-root :is(.content-card-eyebrow,.reference-card-header > span) {letter-spacing:.11em}
+  #page-root :is(.search-tabs,.reference-filter-shell,.filter-bar) {
+    background:var(--atelier-glass);box-shadow:0 8px 26px #1129210b;border-radius:13px;
+  }
+  #page-root :is(.search-tab,.quick-query-button) {border-radius:8px}
+  #page-root .search-tab.is-active {box-shadow:inset 0 -2px var(--color-accent)}
+  #page-root .dungeon-map-viewport {border-color:var(--atelier-edge);border-radius:11px;box-shadow:inset 0 0 16px #18352525}
+  #page-root .dungeon-room-index-item.is-active {box-shadow:inset 3px 0 var(--color-accent)}
+
+  /* Character workshop: progress, selections and the live character sheet. */
+  #page-root .character-context-bar {background:var(--atelier-glass);border-color:var(--atelier-edge);border-radius:14px;min-width:0;box-shadow:0 7px 20px #102d2610}
+  #page-root .character-context-identity {min-width:0;overflow-wrap:anywhere}
+  #page-root .character-tabs {gap:4px}
+  #page-root .character-tab {border:1px solid transparent;padding:5px 8px;font-size:.84rem;min-height:36px}
+  #page-root .character-tab.is-active {border-color:var(--atelier-edge);box-shadow:inset 0 -2px var(--color-accent)}
+  #page-root .character-save-status {min-width:0;overflow-wrap:anywhere}
+  #page-root .atlas-workbench .hero-banner {
+    min-height:0;isolation:isolate;overflow:hidden;border:1px solid #698575;border-radius:17px;padding:clamp(18px,3vw,34px);
+    background:radial-gradient(ellipse at 80% 24%,#365d4d,transparent 65%),#142c25;
+    color:var(--atelier-light);box-shadow:inset 0 1px #ffdb9b24,0 12px 31px #112e232f;
+  }
+  #page-root .atlas-workbench .hero-banner::before {
+    inset:0;width:auto;height:auto;border:0;border-radius:0;transform:none;opacity:1;
+    background:radial-gradient(ellipse 290px 175px at var(--atlas-x,81%) var(--atlas-y,24%),#ffe5a52c,transparent 80%);
+  }
+  #page-root .atlas-workbench .hero-banner::after {
+    inset:0 0 0 auto;width:min(58%,340px);height:auto;border:0;border-radius:0;transform:none;
+    background:url('/campaigns/atlas-companion.svg') center / min(98%,280px) auto no-repeat;
+    mask-image:linear-gradient(95deg,transparent,#000 48%);opacity:.7;pointer-events:none;box-shadow:none;
+  }
+  #page-root .atlas-workbench .hero-banner-content {max-width:100%;padding:0}
+  #page-root .atlas-workbench .hero-banner-title {font:700 clamp(1.65rem,4vw,3rem)/1.01 Georgia,serif;color:var(--atelier-light)}
+  #page-root .atlas-workbench .hero-banner-kicker {color:var(--atelier-gold)}
+  #page-root .atlas-workbench .hero-banner-content p:not(.hero-banner-kicker) {color:var(--atelier-muted)}
+  #page-root .atlas-workbench .hero-banner-subtitle {margin-bottom:3px}
+  #page-root .atlas-workbench .stepper {
+    display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;border-color:var(--atelier-edge);background:var(--atelier-glass);
+    scroll-padding-inline:8px;scrollbar-color:var(--color-border) transparent;
+  }
+  #page-root .atlas-workbench .stepper-item {
+    display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:54px;
+    padding:4px 2px;text-align:center;font-size:.73rem;line-height:1.15;overflow-wrap:anywhere;
+  }
+  #page-root .atlas-workbench .stepper-item span {width:23px;height:23px;font-size:.72rem}
+  #page-root .atlas-workbench label.field-stack.panel {display:grid;gap:7px;margin:0}
+  #page-root .atlas-workbench label.field-stack.panel :is(input,select) {
+    min-height:42px;width:min(100%,28rem);padding:8px 10px;border:1px solid var(--atelier-edge);
+    border-radius:8px;background:var(--color-surface-raised);color:var(--color-text);font:inherit;
+  }
+  #page-root .atlas-workbench label.field-stack.panel small {color:var(--color-text-muted)}
+  #page-root .atlas-workbench .stepper-item.is-active {
+    border-color:var(--atelier-edge);background:var(--color-accent-soft);color:var(--color-accent-strong);
+    box-shadow:inset 0 -2px var(--color-accent);
+  }
+  #page-root .atlas-workbench .stepper-item.is-active span {background:var(--color-accent-strong);color:var(--color-surface-raised)}
+  #page-root .atlas-step-heading {padding:10px 0 10px 15px;border-inline-start:3px solid var(--color-accent);margin:1px 0}
+  #page-root .atlas-step-heading .page-title {font-size:clamp(1.75rem,3.5vw,2.8rem)}
+  #page-root .atlas-step-heading .atlas-step-helper {color:var(--color-text-muted);max-width:69ch;margin:.4rem 0 0;line-height:1.6}
+  #page-root .atlas-workbench .summary-panel {background:var(--atelier-film),var(--color-surface-raised);border-color:var(--atelier-edge);border-radius:15px}
+  #page-root .atlas-workbench .summary-stat-grid div {border-color:var(--atelier-edge);font-variant-numeric:tabular-nums}
+  #page-root .atlas-workbench .summary-stat-grid strong {font:700 clamp(1.2rem,2vw,1.65rem) Georgia,serif}
+  #page-root .atlas-workbench :is(.choice-card,.method-card,.origin-guide-card,.ability-card,.appearance-base,.appearance-output) {border-radius:12px;border-color:var(--atelier-edge)}
+  #page-root .atlas-workbench :is(.choice-card,.method-card,.origin-guide-card).is-selected {border-color:var(--color-accent);box-shadow:inset 0 -3px var(--color-accent)}
+  #page-root :is(.choice-card,.method-card,.origin-guide-select,.stepper-item):focus-visible {outline:2px solid var(--color-focus);outline-offset:2px}
+  #page-root .print-sheet .sheet-section {background-image:none}
+  #page-root > :is(.section-stack,.creator-layout) {animation:atelier-route-in .23s ease-out both}
+  @keyframes atelier-route-in {from{opacity:.7}to{opacity:1}}
+  @media (max-width:1160px) { #page-root .atlas-workbench .stepper {grid-template-columns:repeat(4,minmax(0,1fr))} }
+  @media (max-width:600px) {
+    #app .main-content {padding-inline:12px}
+    #page-root .character-context-bar {gap:8px;padding:10px 11px}
+    #page-root .character-tabs {flex-wrap:wrap}
+    #page-root .character-tab {min-height:36px}
+    #page-root .atlas-workbench .hero-banner {padding:17px 15px}
+    #page-root .atlas-workbench .hero-banner::after {opacity:.4}
+    #page-root .atlas-step-heading {padding-inline-start:11px}
+    #page-root :is(.character-library-header,.dungeon-page-header)::after {opacity:.19}
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #page-root > :is(.section-stack,.creator-layout) {animation:none}
+    #page-root :is(.button,.choice-card,.stepper-item,.content-card-link),#app-sidebar .nav-link {transition:none;transform:none}
+  }
+}
