@@ -3678,26 +3678,47 @@ function renderCharacters() {
   $('#character-list').innerHTML = state.characters.length ? state.characters.map(character => {
     const progress = getProgress(character.xp);
     const cyberpunkLedger = system.id === 'cyberpunkRed' ? getCyberpunkLedgerEntry(character.id) : null;
-    const progressLabel = system.id === 'cyberpunkRed' ? `${formatNumber(character.xp)} PP actuales` : `Nivel ${progress.level}`;
+    const progressLabel = system.id === 'cyberpunkRed' ? '' : `Nivel ${progress.level}`;
     const progressHelp = system.id === 'cyberpunkRed'
       ? `${formatCyberpunkLedgerLine(cyberpunkLedger)} | ${formatCyberpunkLastSessionLine(cyberpunkLedger)}`
       : (progress.next ? `${formatResource(progress.remaining)} para subir` : system.maxProgressText);
     const noteExcerpt = compactText(character.notes?.plainText || '', 130);
     const rosterStatus = getRosterStatus(character);
+    const retired = isRetiredCharacter(character);
     return `<article class="character-row">
       ${characterAvatar(character)}
-      <div class="character-meta"><h3>${escapeHTML(character.name)}</h3><p>${escapeHTML(character.className || `Sin ${system.roleLabel.toLowerCase()}`)} · ${progressLabel}${character.player ? ` · ${escapeHTML(character.player)}` : ''}</p>${noteExcerpt ? `<p class="character-note-excerpt">${escapeHTML(noteExcerpt)}</p>` : ''}</div>
-      <div class="xp-amount">${formatResource(character.xp)}<small>${progressHelp}</small></div>
-
-      <div class="row-actions">${rosterStatus !== "active" ? `<span class="character-roster-status" data-status="${rosterStatus}">${rosterStatusLabels[rosterStatus]}</span>` : ""}${isRetiredCharacter(character)
-        ? '<span class="succession-retired">Retirado</span>'
-        : `<button class="text-button edit-character" data-id="${character.id}">Editar</button>${canUseSuccession() && character.kind !== 'npc' && character.metadata?.kind !== 'npc' ? `<button class="text-button" data-succession-from="${escapeHTML(character.id)}">Traspasar PX</button>` : ''}<button class="text-button" data-roster-status-id="${escapeHTML(character.id)}">Cambiar estado</button>${rosterStatus === "active" ? `<button class="text-button danger-button delete-character" data-id="${character.id}">Eliminar</button>` : ""}`}</div>
+      <div class="character-meta">
+        <div class="character-name-line">
+          <h3>${escapeHTML(character.name)}</h3>
+          ${rosterStatus !== 'active' ? `<span class="character-roster-status" data-status="${rosterStatus}">${rosterStatusLabels[rosterStatus]}</span>` : ''}
+          ${retired ? '<span class="succession-retired">Retirado</span>' : ''}
+        </div>
+        <p class="character-tags"><span>${escapeHTML(character.className || `Sin ${system.roleLabel.toLowerCase()}`)}</span>${progressLabel ? `<span>${progressLabel}</span>` : ''}</p>
+        ${character.player ? `<p class="character-player">Jugador: ${escapeHTML(character.player)}</p>` : ''}
+      </div>
+      <div class="xp-amount"><strong>${formatResource(character.xp)}</strong><small>${progressHelp}</small></div>
+      ${noteExcerpt ? `<p class="character-note-excerpt">${escapeHTML(noteExcerpt)}</p>` : ''}
+      ${retired ? '' : `<div class="row-actions">
+        <button class="text-button edit-character" data-id="${escapeHTML(character.id)}">Editar</button>
+        ${canUseSuccession() && character.kind !== 'npc' && character.metadata?.kind !== 'npc' ? `<button class="text-button" data-succession-from="${escapeHTML(character.id)}">Traspasar PX</button>` : ''}
+        <button class="text-button" data-roster-status-id="${escapeHTML(character.id)}">Cambiar estado</button>
+        ${rosterStatus === 'active' ? `<button class="text-button danger-button delete-character" data-id="${escapeHTML(character.id)}">Eliminar</button>` : ''}
+      </div>`}
       ${character.metadata?.xpSuccession?.outgoing ? `<p class="succession-trace">Relevado por ${escapeHTML(character.metadata.xpSuccession.outgoing.toName)} · ${formatResource(character.metadata.xpSuccession.outgoing.inheritedXp)} heredados.</p>` :
         character.metadata?.xpSuccession?.incoming ? `<p class="succession-trace">Relevo de ${escapeHTML(character.metadata.xpSuccession.incoming.fromName)} · ${formatResource(character.metadata.xpSuccession.incoming.inheritedXp)} iniciales.</p>` : ''}
 
     </article>`;
   }).join('') : emptyState('Sin aventureros', 'Usa el formulario para añadir el primer personaje de la campaña.', '', '');
 }
+
+function focusCharacterForm() {
+  if ($('#jump-to-character-form').getClientRects().length) {
+    $('#character-form').scrollIntoView({ block: 'start' });
+  }
+  $('#character-name').focus({ preventScroll: true });
+}
+
+$('#jump-to-character-form').addEventListener('click', focusCharacterForm);
 
 function resetCharacterForm() {
   $('#character-form').reset();
@@ -4356,7 +4377,7 @@ document.addEventListener('click', async event => {
     updateCharacterPortraitPreview();
     $('#character-form-title').textContent = 'Editar personaje';
     $('#cancel-character').classList.remove('hidden');
-    $('#character-name').focus();
+    focusCharacterForm();
   }
 
   const deleteCharacter = event.target.closest('.delete-character');

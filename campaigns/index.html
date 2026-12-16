@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/campaigns/styles.css">
   <link rel="stylesheet" href="/campaigns/companion-atlas.css">
   <link rel="stylesheet" href="/campaigns/atlas-living.css">
-  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216d">
+  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216e">
 </head>
 <body>
   <section id="campaigns-home" class="campaigns-home">
@@ -307,12 +307,13 @@
 
       <section id="characters-view" class="view">
         <div class="two-column characters-layout">
-          <div>
+          <div class="character-roster">
             <div class="section-heading no-top">
               <div>
                 <p class="eyebrow">Aventureros</p>
                 <h2>Personajes de la campaña</h2>
               </div>
+              <button type="button" id="jump-to-character-form" class="secondary-button" aria-controls="character-form">Ir a la ficha</button>
             </div>
             <div id="character-list" class="character-list"></div>
           </div>
@@ -327,7 +328,7 @@
               <label><span id="character-xp-label">Experiencia actual o previa</span><input id="character-xp" required type="number" min="0" step="1" value="0"><small id="character-xp-help" class="field-help">Si ya jugaba antes de usar la app, escribe aquí toda la experiencia que ya tenía.</small></label>
             </div>
             <label>Retrato del personaje<input id="character-portrait" type="file" accept="image/png,image/jpeg,image/webp"></label>
-            <div id="character-portrait-preview" class="portrait-preview"><span>Sin retrato selecciónado</span></div>
+            <div id="character-portrait-preview" class="portrait-preview"><span>Sin retrato seleccionado</span></div>
             <button id="remove-character-portrait" type="button" class="text-button hidden">Quitar retrato</button>
             <label>Color de ficha<input id="character-color" type="color" value="#b97a45"></label>
             <div class="form-actions">
@@ -708,7 +709,7 @@
 
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/campaigns/app.js?v=20261216d"></script>
+  <script type="module" src="/campaigns/app.js?v=20261216e"></script>
   <script type="module" src="/campaigns/atlas-living.js"></script>
 </body>
 </html>
