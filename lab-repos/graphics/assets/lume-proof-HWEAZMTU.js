@@ -1,0 +1,1 @@
+import"./chunk-IB3OMPMT.js";function t(r){let e=document.createElement("p");return e.style.cssText="margin:12px;padding:12px;border:1px solid #8caa9d;border-radius:8px",e.textContent="Lume 0.3.0-alpha.46: Chromium registr\xF3 y mont\xF3 lume-scene y lume-box. La prueba es local; esta ficha no carga el motor WebGL.",r.append(e),()=>e.remove()}export{t as demo};
