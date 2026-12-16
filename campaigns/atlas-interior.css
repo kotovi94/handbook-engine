@@ -243,3 +243,48 @@
 
 /* Keep the roster from losing space to desktop gutters in a docked pane. */
 #campaign-app:has(#characters-view.active) .main-content {padding-inline:clamp(12px,2.3vw,42px)}
+
+/* A personal appearance override is always available, even before unlocking. */
+#campaign-app .topbar {flex-wrap:wrap}
+#campaign-app .topbar > div:first-child {min-width:0;overflow-wrap:anywhere}
+#campaign-app .campaign-topbar-actions {
+  position:relative;
+  z-index:1;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+  max-width:100%;
+}
+#campaign-app .campaign-mode-control {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  padding:3px 6px 3px 10px;
+  border:1px solid #b7b18b;
+  border-radius:9px;
+  background:#1d2a26;
+  color:#f9eed9;
+  font:600 12px Inter,sans-serif;
+}
+#campaign-app #campaign-mode-select {
+  min-width:0;
+  width:auto;
+  min-height:34px;
+  margin:0;
+  padding:4px 6px;
+  border:1px solid #9a9f87;
+  border-radius:6px;
+  color:#fff4df;
+  background:#2a3d35;
+  color-scheme:dark;
+  font:600 13px Inter,sans-serif;
+}
+#campaign-app #campaign-mode-select:focus-visible {outline:2px solid #ffe2a8;outline-offset:2px}
+#campaign-app[data-appearance="dark"] #characters-view :is(.xp-amount,.row-actions .text-button:not(.danger-button)) {
+  color:color-mix(in srgb,var(--ink) 72%,var(--accent));
+}
+@media (max-width:570px) {
+  #campaign-app .campaign-topbar-actions {width:100%}
+}

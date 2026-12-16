@@ -29,6 +29,7 @@ import {
 const STORAGE_KEY = 'd20-travesias-archivo-v2';
 const LEGACY_STORAGE_KEY = 'cronicas-experiencia-v1';
 const DISPLAY_MODE_STORAGE_KEY = 'handbook-engine-display-mode';
+const CAMPAIGN_MODE_STORAGE_KEY = 'd20-campaign-display-override';
 const USE_REMOTE_STORAGE = !['', 'localhost', '127.0.0.1'].includes(window.location.hostname) && !window.location.search.includes('local=1');
 const XP_THRESHOLDS = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
 const SYSTEMS = {
@@ -335,6 +336,7 @@ let activeSessionPreparationId = '';
 const unlockedCampaigns = new Set();
 const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 let globalAppearance = loadGlobalAppearance();
+let campaignAppearanceOverride = loadCampaignAppearanceOverride();
 
 setupPageBridge('campaigns', (link) => {
   const href = link.getAttribute('href') || '';
@@ -352,8 +354,20 @@ function hasSavedGlobalAppearance() {
   return saved === 'dark' || saved === 'light';
 }
 
+function loadCampaignAppearanceOverride() {
+  const saved = localStorage.getItem(CAMPAIGN_MODE_STORAGE_KEY);
+  return saved === 'light' || saved === 'dark' ? saved : 'default';
+}
+
 function resolveCampaignAppearance(preference = 'auto') {
+  if (campaignAppearanceOverride !== 'default') return campaignAppearanceOverride;
   return preference === 'auto' ? globalAppearance : preference;
+}
+
+function applyCampaignAppearance() {
+  const app = $('#campaign-app');
+  app.dataset.appearance = resolveCampaignAppearance(app.dataset.appearancePreference);
+  $('#campaign-mode-select').value = campaignAppearanceOverride;
 }
 
 function applyGlobalAppearance() {
@@ -368,10 +382,7 @@ function applyGlobalAppearance() {
     toggle.title = nextLabel;
   }
 
-  const app = $('#campaign-app');
-  if (app?.dataset.appearancePreference === 'auto') {
-    app.dataset.appearance = resolveCampaignAppearance('auto');
-  }
+  applyCampaignAppearance();
 }
 
 function setGlobalAppearance(appearance) {
@@ -832,8 +843,8 @@ function activateCampaign(campaign, options = {}) {
   app.classList.remove('hidden');
   app.dataset.theme = theme;
   app.dataset.font = font;
-  app.dataset.appearance = resolveCampaignAppearance(appearance);
   app.dataset.appearancePreference = appearance;
+  applyCampaignAppearance();
   app.dataset.layout = layout;
   app.style.setProperty('--accent', campaign.color || '#9b4e35');
   const topbar = app.querySelector('.topbar');
@@ -4694,6 +4705,13 @@ $('#hero-new-campaign').addEventListener('click', event => openNewCampaignModal(
 $('#campaigns-mode-toggle').addEventListener('click', () => {
   setGlobalAppearance(globalAppearance === 'dark' ? 'light' : 'dark');
 });
+$('#campaign-mode-select').addEventListener('change', event => {
+  const selected = event.currentTarget.value;
+  campaignAppearanceOverride = selected === 'light' || selected === 'dark' ? selected : 'default';
+  if (campaignAppearanceOverride === 'default') localStorage.removeItem(CAMPAIGN_MODE_STORAGE_KEY);
+  else localStorage.setItem(CAMPAIGN_MODE_STORAGE_KEY, campaignAppearanceOverride);
+  applyCampaignAppearance();
+});
 $('#close-campaign-form').addEventListener('click', closeCampaignModal);
 $('#campaign-modal').addEventListener('click', event => { if (event.target.id === 'campaign-modal') closeCampaignModal(); });
 $('#configure-protection').addEventListener('click', () => {
@@ -5061,7 +5079,12 @@ darkModeQuery.addEventListener('change', event => {
 });
 
 window.addEventListener('storage', event => {
-  if (event.key !== DISPLAY_MODE_STORAGE_KEY) return;
-  globalAppearance = loadGlobalAppearance();
-  applyGlobalAppearance();
+  if (event.key === CAMPAIGN_MODE_STORAGE_KEY || event.key === null) {
+    campaignAppearanceOverride = loadCampaignAppearanceOverride();
+    applyCampaignAppearance();
+  }
+  if (event.key === DISPLAY_MODE_STORAGE_KEY || event.key === null) {
+    globalAppearance = loadGlobalAppearance();
+    applyGlobalAppearance();
+  }
 });

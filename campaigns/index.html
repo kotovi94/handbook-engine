@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/campaigns/styles.css">
   <link rel="stylesheet" href="/campaigns/companion-atlas.css">
   <link rel="stylesheet" href="/campaigns/atlas-living.css">
-  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216e">
+  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216f">
 </head>
 <body>
   <section id="campaigns-home" class="campaigns-home">
@@ -250,7 +250,17 @@
           <p id="campaign-context" class="eyebrow">Campaña</p>
           <h1 id="page-title">Resumen de campaña</h1>
         </div>
-        <button class="primary-button" data-go="new-session">+ Registrar sesión</button>
+        <section class="campaign-topbar-actions" aria-label="Acciones de campaña">
+          <label class="campaign-mode-control">
+            <span>Tema</span>
+            <select id="campaign-mode-select" aria-label="Tema de visualización" title="Solo cambia cómo se ve en este navegador">
+              <option value="default">De la campaña</option>
+              <option value="light">Claro</option>
+              <option value="dark">Oscuro</option>
+            </select>
+          </label>
+          <button class="primary-button" data-go="new-session">+ Registrar sesión</button>
+        </section>
       </header>
 
       <section id="dashboard-view" class="view active">
@@ -709,7 +719,7 @@
 
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/campaigns/app.js?v=20261216e"></script>
+  <script type="module" src="/campaigns/app.js?v=20261216f"></script>
   <script type="module" src="/campaigns/atlas-living.js"></script>
 </body>
 </html>
