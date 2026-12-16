@@ -143,7 +143,7 @@ test('la ruta de sesiones usa POST para crear y PATCH para editar', async () => 
 
 test('crea un aviso de Discord con resumen de sesión y progreso de cada personaje', () => {
   const payload = buildSessionWebhookPayload({
-    campaign: { name: 'La Costa Perdida', color: '#713b87', system_id: 'dnd5e2024' },
+    campaign: { id: 'campaign-7', name: 'La Costa Perdida', color: '#713b87', system_id: 'dnd5e2024' },
     session: { number: 7, name: 'La torre sumergida', date: '2026-10-03', total_awarded: 700 },
     characters: [
       { name: 'Lyra', className: 'Barda', player: 'Ana', color: '#b97a45', portrait: 'https://cdn.example.com/lyra.png', awarded: 350, previousXp: 600, totalXp: 950, currentLevel: 2 },
@@ -154,6 +154,7 @@ test('crea un aviso de Discord con resumen de sesión y progreso de cada persona
   assert.equal(payload.allowed_mentions.parse.length, 0);
   assert.match(payload.embeds[0].title, /Sesión #7/);
   assert.match(payload.embeds[0].description, /La Costa Perdida/);
+  assert.ok(payload.embeds[0].description.includes('[Abrir campaña](https://compendio-d20-travesias.vercel.app/campaigns/la-costa-perdida--campaign-7)'));
   assert.match(payload.embeds[0].fields[2].value, /700 PX/);
   assert.equal(payload.embeds.length, 3);
   assert.match(payload.embeds[1].title, /SUBE A NIVEL 3/);
@@ -163,6 +164,16 @@ test('crea un aviso de Discord con resumen de sesión y progreso de cada persona
   assert.match(payload.embeds[2].title, /Nivel 3/);
   assert.match(payload.embeds[2].description, /1\.350 \/ 2\.700 PX/);
   assert.match(payload.embeds[2].description, /1\.350 PX.*nivel 4/);
+});
+
+test('el enlace de Discord usa la campaña exacta y no incorpora parámetros o destinos externos', () => {
+  const id = '683fff16-f3a7-4342-9fc5-370e8ae48d93';
+  const campaign = { id, name: 'La Tumba de la Aniquilación', password_hash: 'test-hash', token: 'test-token', url: 'https://example.invalid' };
+  const { embeds } = buildSessionWebhookPayload({ campaign });
+  const expected = 'https://compendio-d20-travesias.vercel.app/campaigns/la-tumba-de-la-aniquilacion--' + id;
+  assert.ok(embeds[0].description.includes('[Abrir campaña](' + expected + ')'));
+  assert.doesNotMatch(embeds[0].description, /test-hash|test-token|example.invalid/);
+  assert.doesNotMatch(buildSessionWebhookPayload({ campaign: { id: 'x?token=y', name: 'Prueba' } }).embeds[0].description, /Abrir campaña/);
 });
 
 test('calcula el aviso de subida y lo que falta para el siguiente nivel', () => {

@@ -236,6 +236,8 @@ test('el DM desbloqueado puede publicar la última sesión sin modificar experie
     assert.equal(res.statusCode, 200);
     assert.equal(res.payload.session.id, 'session-7');
     assert.equal(discordRequest.url, process.env.DISCORD_SESSION_WEBHOOK_URL);
+    const notice = JSON.parse(discordRequest.options.body);
+    assert.ok(notice.embeds[0].description.includes('[Abrir campaña](https://compendio-d20-travesias.vercel.app/campaigns/costa-perdida--campaign-dm)'));
     assert.equal(reads.filter(url => url.startsWith('/characters?')).length, 1);
     assert.equal(reads.some(url => url.includes('method=PATCH')), false);
   } finally {
@@ -309,4 +311,35 @@ test('con token válido el DM conserva personajes, datos de sesión y herramient
     assert.equal(c.sessions[0].allocations[0].total,50);
     assert.equal(c.workspace.dmTools[0].id,'dm-privado');
   } finally { loaded.restore(); }
+});
+
+
+test('guardar una sesión protegida envía una sola notificación con su propia campaña', async () => {
+  const previousFetch = global.fetch, previousWebhook = process.env.DISCORD_SESSION_WEBHOOK_URL;
+  const requests = [];
+  process.env.DISCORD_SESSION_WEBHOOK_URL = 'https://discord.com/api/webhooks/test/no-real-token';
+  global.fetch = async (url, options) => { requests.push({url, options}); return {ok:true, status:204}; };
+  const mocks = apiMocks({ number: 48, date: '2026-12-18', name: 'Sesión ficticia', allocations: [], totalAwarded: 0 }, async (url, options) => {
+    if (url.startsWith('/campaigns?')) return [{id:'campaign-x',name:'Vientos & Brújulas',password_hash:'hash',access_version:1}];
+    assert.equal(url, '/sessions?select=*');
+    assert.equal(options.method, 'POST');
+    const saved = JSON.parse(options.body);
+    assert.equal(saved.campaign_id, 'campaign-x');
+    return [{...saved, id:'session-fake'}];
+  });
+  const loaded = loadHandler('api/campaigns/[id]/sessions.js', mocks);
+  try {
+    const res = responseRecorder();
+    await loaded.handler({method:'POST',query:{id:'campaign-x'},headers:{authorization:'Bearer dm-token'}},res);
+    assert.equal(res.statusCode,201);
+    assert.equal(requests.length,1);
+    const body=JSON.parse(requests[0].options.body);
+    assert.ok(body.embeds[0].description.includes('[Abrir campaña](https://compendio-d20-travesias.vercel.app/campaigns/vientos-y-brujulas--campaign-x)'));
+    assert.deepEqual(body.allowed_mentions,{parse:[]});
+  } finally {
+    loaded.restore();
+    global.fetch = previousFetch;
+    if (previousWebhook === undefined) delete process.env.DISCORD_SESSION_WEBHOOK_URL;
+    else process.env.DISCORD_SESSION_WEBHOOK_URL = previousWebhook;
+  }
 });

@@ -2,6 +2,7 @@ const {
   sendError,
   supabaseFetch,
 } = require("../../_supabase");
+const { campaignAppPath } = require("../campaign-link.cjs");
 
 const DEFAULT_TITLE = "D20 Travesias | Archivo de Campanas";
 const DEFAULT_DESCRIPTION = "Campanas, personajes, sesiones y bitacora compartida para tu mesa.";
@@ -25,18 +26,6 @@ function getOrigin(req) {
 function absoluteUrl(req, value) {
   if (/^https?:\/\//i.test(value)) return value;
   return `${getOrigin(req)}${value.startsWith("/") ? value : `/${value}`}`;
-}
-
-function slugifyCampaignName(value) {
-  const slug = String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/&/g, " y ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .replace(/-+/g, "-");
-  return slug || "campana";
 }
 
 function getPreviewImage(req, campaign) {
@@ -82,7 +71,7 @@ module.exports = async function handler(req, res) {
     const title = campaign.name ? `${campaign.name} | D20 Travesias` : DEFAULT_TITLE;
     const description = campaign.description || sessionPreviewText(campaign, latestSession?.number);
     const image = getPreviewImage(req, campaign);
-    const appUrl = `${origin}/campaigns/${slugifyCampaignName(campaign.name)}--${encodeURIComponent(campaign.id)}`;
+    const appUrl = `${origin}${campaignAppPath(campaign)}`;
     const system = campaign.system_name || "D20 Travesias";
 
     return sendHtml(res, `<!doctype html>
