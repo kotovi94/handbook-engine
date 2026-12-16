@@ -99,3 +99,10 @@ body.campaigns-dark .companion-atlas .atlas-copy { background: none; }
   .atlas-illustration { min-height: 126px; height: 126px; }
 }
 
+
+.board-gif-options { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.board-gif-options summary { width: fit-content; cursor: pointer; color: var(--ink); font-weight: 700; font-size: 13px; line-height: 28px; }
+.board-gif-options .helper { margin: 6px 0; }
+.board-gif-options label { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 12px; }
+.board-gif-options input { width: auto; flex: none; }
+.board-gif-options [role="status"]:empty { display: none; }

@@ -2793,6 +2793,57 @@ function renderBoardToolbar() {
   $('#board-delete-selection').disabled = !selected;
   $('#board-undo').disabled = !boardUndoStack.length;
   $('#board-redo').disabled = !boardRedoStack.length;
+  const gifButton = $('#board-gif-export');
+  if (gifButton) gifButton.disabled = !board.nodes.length || gifButton.getAttribute('aria-busy') === 'true';
+}
+
+async function downloadBoardGif() {
+  const button = $('#board-gif-export');
+  const status = $('#board-gif-status');
+  if (!button || !status || button.disabled || !state || !$('#board-view').classList.contains('active')) return;
+  const board = getActiveBoard();
+  const labelToggle = $('#board-gif-include-labels');
+  const includeLabels = labelToggle.checked;
+  const connections = getBoardConnections();
+  if (board.nodes.length > 60 || connections.length > 120) {
+    status.textContent = 'Para exportar, usa un tablero de hasta 60 nodos y 120 conexiones.';
+    return;
+  }
+  const rendered = Array.from($$('.board-node[data-board-node-id]'));
+  const elements = new Map(rendered.map(el => [el.dataset.boardNodeId, el]));
+  const nodes = board.nodes.flatMap(node => {
+    const element = elements.get(node.id);
+    if (!element) return [];
+    return [{
+      key: boardNodeKey(node), x: element.offsetLeft, y: element.offsetTop,
+      w: element.offsetWidth, h: Math.min(element.offsetHeight, 200),
+      title: includeLabels ? (element.querySelector('strong')?.textContent || '').slice(0, 96) : '',
+    }];
+  });
+  if (!nodes.length) return;
+  const keys = new Set(nodes.map(node => node.key));
+  const edges = connections.flatMap(connection => {
+    const from = boardEndpointKey(connection.from);
+    const to = boardEndpointKey(connection.to);
+    if (!keys.has(from) || !keys.has(to)) return [];
+    return [{ from, to, label: includeLabels ? (connection.label || '').slice(0, 72) : '' }];
+  });
+
+  labelToggle.checked = false;
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  status.textContent = 'Preparando el GIF…';
+  try {
+    const { exportBoardGif } = await import('./board-gif.js');
+    await exportBoardGif({ nodes, edges, reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+    status.textContent = 'GIF descargado. Revísalo antes de compartir.';
+  } catch (error) {
+    console.warn('No se pudo exportar el tablero:', error);
+    status.textContent = 'No se pudo generar el GIF en este navegador.';
+  } finally {
+    button.removeAttribute('aria-busy');
+    button.disabled = !$('#board-view').classList.contains('active') || !$('.board-node[data-board-node-id]');
+  }
 }
 
 function renderBoardNodes() {
@@ -4308,6 +4359,7 @@ $('#campaign-global-filter').addEventListener('change', renderCampaignSearch);
 $('#board-library-search').addEventListener('input', renderBoardLibrary);
 $('#board-connect-mode').addEventListener('click', () => setBoardConnectMode(!boardConnectMode));
 $('#board-delete-selection').addEventListener('click', removeBoardSelection);
+$('#board-gif-export')?.addEventListener('click', downloadBoardGif);
 $('#board-undo').addEventListener('click', undoBoard);
 $('#board-redo').addEventListener('click', redoBoard);
 $('#board-nodes-layer').addEventListener('pointerdown', startBoardNodeDrag);

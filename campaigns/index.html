@@ -526,6 +526,13 @@
               <span id="board-status" class="board-status">0 nodos</span>
               <button id="board-delete-selection" class="text-button danger-button" type="button">Quitar selección</button>
             </div>
+            <details class="board-gif-options">
+              <summary>Exportar GIF</summary>
+              <p class="helper">Descarga local. Por defecto solo se incluyen los nodos y sus conexiones.</p>
+              <label><input id="board-gif-include-labels" type="checkbox"> Incluir títulos y etiquetas visibles (pueden contener spoilers)</label>
+              <button id="board-gif-export" class="secondary-button" type="button" disabled>Descargar GIF</button>
+              <p id="board-gif-status" class="helper" role="status"></p>
+            </details>
             <div id="connection-board" class="connection-board">
               <svg id="board-connections" class="board-connections" aria-hidden="true"></svg>
               <div id="board-nodes-layer" class="board-nodes-layer"></div>
