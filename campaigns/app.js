@@ -2812,7 +2812,7 @@ function renderBoardNodes() {
     const label = entity?.label || node.entityType || 'Elemento';
     const excerpt = entity?.excerpt || 'Este contenido ya no existe en la campaña.';
     const color = node.color || entity?.color || boardEntityColor(node.entityType);
-    return `<button type="button" class="board-node${selected ? ' selected' : ''}${connecting ? ' connecting' : ''}" data-board-node-id="${escapeHTML(node.id)}" style="left:${Number(node.x) || 0}px;top:${Number(node.y) || 0}px;width:${Number(node.width) || 220}px;--node-color:${escapeHTML(color)}">
+    return `<button type="button" class="board-node${selected ? ' selected' : ''}${connecting ? ' connecting' : ''}" data-board-node-id="${escapeHTML(node.id)}" aria-pressed="${selected}" style="left:${Number(node.x) || 0}px;top:${Number(node.y) || 0}px;width:${Number(node.width) || 220}px;--node-color:${escapeHTML(color)}">
       <span>${escapeHTML(label)}</span>
       ${entity?.type === 'image' && entity.src ? `<img src="${escapeHTML(entity.src)}" alt="${escapeHTML(title)}">` : ''}
       <strong>${escapeHTML(title)}</strong>
@@ -2851,7 +2851,10 @@ function renderBoardConnections() {
     const midX = (x1 + x2) / 2;
     const midY = (y1 + y2) / 2 - 8;
     const selected = connection.id === selectedBoardConnectionId;
-    return `<g class="board-edge${selected ? ' selected' : ''}">
+    const nodeHasFocus = selectedBoardNodeId && !selectedBoardConnectionId;
+    const related = nodeHasFocus && (fromNode.id === selectedBoardNodeId || toNode.id === selectedBoardNodeId);
+    const emphasis = selected ? ' selected' : related ? ' related' : nodeHasFocus ? ' context' : '';
+    return `<g class="board-edge${emphasis}">
       <path class="board-edge-line" d="${path}"></path>
       <path class="board-edge-hit board-connection-hit" data-board-connection-id="${escapeHTML(connection.id)}" d="${path}"></path>
       ${label ? `<text x="${midX}" y="${midY}" text-anchor="middle">${escapeHTML(label)}</text>` : ''}
@@ -3131,8 +3134,12 @@ function startBoardNodeDrag(event) {
   if (!node) return;
   selectedBoardNodeId = node.id;
   selectedBoardConnectionId = '';
-  $$('.board-node.selected').forEach(entry => entry.classList.remove('selected'));
+  $$('.board-node.selected').forEach(entry => {
+    entry.classList.remove('selected');
+    entry.setAttribute('aria-pressed', 'false');
+  });
   nodeElement.classList.add('selected');
+  nodeElement.setAttribute('aria-pressed', 'true');
   renderBoardToolbar();
   renderBoardInspector();
   boardDrag = {
@@ -3316,7 +3323,12 @@ function navigate(view) {
     receipt.replaceChildren();
   }
   $$('.view').forEach(section => section.classList.toggle('active', section.id === `${view}-view`));
-  $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === view));
+  $$('.nav-item').forEach(button => {
+    const current = button.dataset.view === view;
+    button.classList.toggle('active', current);
+    if (current) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   const titles = { dashboard: 'Resumen de campaña', characters: 'Personajes', prepare: 'Preparar próxima sesión', table: 'Modo mesa', 'finish-session': 'Finalizar sesión', 'new-session': 'Registrar nueva sesión', notes: 'Páginas de campaña', board: 'Tablero de conexiones', tools: 'Herramientas DM', log: 'Bitácora de campaña' };
   $('#page-title').textContent = titles[view];
   if (view === 'new-session') renderSessionForm();
@@ -3327,7 +3339,8 @@ function navigate(view) {
   if (view === 'board') renderBoard();
   if (view === 'tools') renderDmTools();
   if (view === 'log') renderLog();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' });
 }
 
 function characterCard(character) {
