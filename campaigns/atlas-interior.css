@@ -288,3 +288,29 @@
 @media (max-width:570px) {
   #campaign-app .campaign-topbar-actions {width:100%}
 }
+
+/* Spectator navigation contains no disabled DM destinations or editing hints. */
+#campaign-app[data-access="summary"] :is([data-dm-only],.view:not(#dashboard-view)) {display:none!important}
+#campaign-app[data-access="summary"] #dashboard-view.active {display:block}
+#campaign-app[data-access="summary"] .atlas-nav {grid-template-columns:1fr}
+#campaign-app[data-access="summary"] .campaign-topbar-actions [data-action="unlock-active-campaign"] {display:inline-flex}
+#campaign-app .spectator-summary {max-width:58rem;margin-inline:auto}
+#campaign-app .spectator-summary header {margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--atlas-hairline)}
+#campaign-app .spectator-summary header p:last-child:not([hidden]) {margin:10px 0 0;line-height:1.55;color:var(--muted);white-space:pre-wrap}
+#campaign-app .spectator-summary :is(h2,h3,p) {overflow-wrap:anywhere}
+#campaign-app .spectator-summary .timeline-item {grid-template-columns:max-content minmax(0,1fr);min-width:0}
+#campaign-app .spectator-summary .timeline {margin-top:10px}
+@media (max-width:570px) {
+  #campaign-app .spectator-summary {padding:14px}
+  #campaign-app .spectator-summary .timeline-item {gap:9px;padding:10px}
+}
+
+#campaign-app #lock-campaign-now {
+  min-height:40px;
+  padding:7px 10px;
+  border-color:#a4ad96;
+  background:#253a30;
+  color:#fff1da;
+  white-space:normal;
+}
+#campaign-app #lock-campaign-now:hover {background:#31493e}

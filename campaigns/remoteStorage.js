@@ -63,8 +63,8 @@ export const remoteStorage = {
     });
   },
 
-  async getCampaign(campaignId) {
-    const token = localStorage.getItem(tokenKey(campaignId));
+  async getCampaign(campaignId, { spectator = false } = {}) {
+    const token = spectator ? null : localStorage.getItem(tokenKey(campaignId));
     return request(`/api/campaigns/${campaignId}`, { token });
   },
 

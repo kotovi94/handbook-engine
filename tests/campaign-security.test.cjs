@@ -245,3 +245,56 @@ test('el DM desbloqueado puede publicar la última sesión sin modificar experie
     else process.env.DISCORD_SESSION_WEBHOOK_URL = originalWebhook;
   }
 });
+
+test('el espectador recibe solo títulos y fechas recientes, sin fichas, notas ni repartos', async () => {
+  const calls = [];
+  const mocks = {
+    ...apiMocks({}, async url => {
+      calls.push(url);
+      if (url.startsWith('/campaign_summaries')) return [{id:'camp-1',name:'Mesa',protected:true,access_version:3,recovery_configured:true,session_count:5,latest_session_number:47}];
+      assert.match(url,/select=number,date,name&order=date.desc,number.desc&limit=4$/);
+      return Array.from({length:5}, (_,i) => ({id:'id-interno',number:47-i,date:'2026-12-11',name:'Crónica jugada',notes:{dm:'secreto'},pools:{manual:25},allocations:[{characterId:'privado'}],total_awarded:25}));
+    }),
+    verifyUnlockToken: () => false,
+  };
+  const loaded = loadHandler('api/campaigns/[id].js', mocks);
+  try {
+    const res = responseRecorder();
+    await loaded.handler({method:'GET',query:{id:'camp-1'},headers:{}},res);
+    assert.equal(res.statusCode,200);
+    const c = res.payload.campaign;
+    assert.equal(c.summaryOnly,true);
+    assert.deepEqual(c.characters,[]);
+    assert.deepEqual(c.workspace,{});
+    assert.equal(c.recoveryConfigured,false);
+    assert.equal(c.sessions.length,4);
+    assert.deepEqual(c.sessions[0],{number:47,date:'2026-12-11',name:'Crónica jugada'});
+    assert.equal(calls.length,2);
+    assert.equal(res.headers['Cache-Control'],'private, no-store');
+  } finally { loaded.restore(); }
+});
+
+test('con token válido el DM conserva personajes, datos de sesión y herramientas', async () => {
+  const mocks = {
+    ...apiMocks({}, async url => {
+      if (url.startsWith('/campaign_summaries')) return [{id:'camp-1',name:'Mesa',protected:true,access_version:3,latest_session_number:47}];
+      if (url.startsWith('/characters?')) return [{id:'pc1',name:'Personaje',metadata:{rosterStatus:'unavailable'}}];
+      if (url.startsWith('/sessions?')) return [{id:'ses-1',number:47,notes:{dm:'privada'},allocations:[{characterId:'pc1',total:50}]}];
+      if (url.startsWith('/campaign_workspaces?')) return [{workspace:{dmTools:[{id:'dm-privado'}]}}];
+      throw Error('Unexpected call: '+url);
+    }),
+    verifyUnlockToken: (id, token, version) => id === 'camp-1' && token === 'token-autorizado' && version === 3,
+  };
+  const loaded = loadHandler('api/campaigns/[id].js', mocks);
+  try {
+    const res = responseRecorder();
+    await loaded.handler({method:'GET',query:{id:'camp-1'},headers:{authorization:'Bearer token-autorizado'}},res);
+    assert.equal(res.statusCode,200);
+    const c = res.payload.campaign;
+    assert.equal(c.summaryOnly,false);
+    assert.equal(c.characters[0].metadata.rosterStatus,'unavailable');
+    assert.equal(c.sessions[0].notes.dm,'privada');
+    assert.equal(c.sessions[0].allocations[0].total,50);
+    assert.equal(c.workspace.dmTools[0].id,'dm-privado');
+  } finally { loaded.restore(); }
+});

@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/campaigns/styles.css">
   <link rel="stylesheet" href="/campaigns/companion-atlas.css">
   <link rel="stylesheet" href="/campaigns/atlas-living.css">
-  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216f">
+  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216g">
 </head>
 <body>
   <section id="campaigns-home" class="campaigns-home">
@@ -215,18 +215,18 @@
           <button type="button" class="nav-item campaign-home-button" data-action="campaigns-home"><span>←</span> Mis campañas</button>
           <a class="nav-item handbook-nav-link" href="/"><span>↗</span> Compendio y creador</a>
         </div>
-        <div class="atlas-nav-group" role="group" aria-label="Campaña">
+        <div class="atlas-nav-group" role="group" aria-label="Campaña" data-dm-only>
           <span class="atlas-nav-label" aria-hidden="true">Campaña</span>
           <button class="nav-item active" data-view="dashboard"><span>⌂</span> Resumen</button>
           <button class="nav-item" data-view="characters"><span>♙</span> Personajes</button>
           <button class="nav-item" data-view="prepare"><span>✦</span> Preparar sesión</button>
         </div>
-        <div class="atlas-nav-group" role="group" aria-label="Durante la partida">
+        <div class="atlas-nav-group" role="group" aria-label="Durante la partida" data-dm-only>
           <span class="atlas-nav-label" aria-hidden="true">Durante la partida</span>
           <button class="nav-item" data-view="table"><span>▣</span> Modo mesa</button>
           <button class="nav-item" data-view="new-session"><span>✦</span> Nueva sesión</button>
         </div>
-        <div class="atlas-nav-group" role="group" aria-label="Archivo y dirección">
+        <div class="atlas-nav-group" role="group" aria-label="Archivo y dirección" data-dm-only>
           <span class="atlas-nav-label" aria-hidden="true">Archivo y dirección</span>
           <button class="nav-item" data-view="notes"><span>✎</span> Páginas</button>
           <button class="nav-item" data-view="board"><span>⌬</span> Tablero</button>
@@ -235,10 +235,9 @@
         </div>
       </nav>
 
-      <div class="sidebar-footer">
+      <div class="sidebar-footer" data-dm-only>
         <p>Los datos se guardan en este navegador.</p>
         <button id="open-campaign-tutorial" class="text-button" type="button">Ver tutorial</button>
-        <button id="lock-campaign-now" class="text-button hidden" type="button">Bloquear campaña ahora</button>
         <button id="export-data" class="text-button">Exportar respaldo</button>
         <label class="text-button file-button">Importar respaldo<input id="import-data" type="file" accept="application/json"></label>
       </div>
@@ -259,13 +258,23 @@
               <option value="dark">Oscuro</option>
             </select>
           </label>
+          <button id="lock-campaign-now" class="secondary-button hidden" data-dm-only type="button">Volver a espectador</button>
           <button class="primary-button" data-go="new-session">+ Registrar sesión</button>
         </section>
       </header>
 
       <section id="dashboard-view" class="view active">
-        <div id="stats-grid" class="stats-grid"></div>
-        <div class="panel campaign-search-panel dashboard-search">
+        <section class="spectator-summary panel" id="spectator-summary" aria-labelledby="spectator-heading" hidden>
+          <header>
+            <p class="eyebrow">Solo lectura</p>
+            <h2 id="spectator-heading">Modo espectador</h2>
+            <p id="spectator-description" hidden></p>
+          </header>
+          <h3>Últimas sesiones</h3>
+          <div id="spectator-sessions" class="timeline"></div>
+        </section>
+        <div id="stats-grid" class="stats-grid" data-dm-only></div>
+        <div class="panel campaign-search-panel dashboard-search" data-dm-only>
           <div class="panel-heading">
             <div>
               <p class="eyebrow">Archivo de campaña</p>
@@ -293,7 +302,7 @@
           </div>
           <div id="campaign-search-results" class="campaign-search-results"></div>
         </div>
-        <section class="dashboard-block dashboard-party">
+        <section class="dashboard-block dashboard-party" data-dm-only>
           <div class="section-heading">
             <div>
               <p class="eyebrow">Compañía</p>
@@ -303,7 +312,7 @@
           </div>
           <div id="dashboard-characters" class="character-grid"></div>
         </section>
-        <section class="dashboard-block dashboard-history">
+        <section class="dashboard-block dashboard-history" data-dm-only>
           <div class="section-heading compact-heading">
             <div>
               <p class="eyebrow">Historia reciente</p>
@@ -719,7 +728,7 @@
 
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/campaigns/app.js?v=20261216f"></script>
+  <script type="module" src="/campaigns/app.js?v=20261216g"></script>
   <script type="module" src="/campaigns/atlas-living.js"></script>
 </body>
 </html>

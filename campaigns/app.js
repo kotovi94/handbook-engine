@@ -1,4 +1,4 @@
-import { remoteStorage } from './remoteStorage.js?v=20261216d';
+import { remoteStorage } from './remoteStorage.js?v=20261216g';
 import { applySuccession, isRetiredCharacter, previewSuccession } from './characterSuccession.js';
 import {
   CAMPAIGN_MODEL_VERSION,
@@ -532,7 +532,9 @@ async function reloadActiveCampaign() {
   portfolio.campaigns = portfolio.campaigns.map(entry => entry.id === campaign.id ? campaign : entry);
   if (!portfolio.campaigns.some(entry => entry.id === campaign.id)) portfolio.campaigns.push(campaign);
   state = campaign;
-  syncLinkedCharacterProgression(campaign);
+  updateAccessMode();
+  if (isSummaryOnlyMode()) navigate('dashboard');
+  else syncLinkedCharacterProgression(campaign);
   renderAll();
   renderSessionForm();
 }
@@ -579,7 +581,7 @@ function activeCampaign() {
 }
 
 function isSummaryOnlyMode() {
-  return Boolean(state?.passwordHash && !unlockedCampaigns.has(state.id));
+  return Boolean(state?.summaryOnly || (state?.passwordHash && !unlockedCampaigns.has(state.id)));
 }
 
 function getSystemId(value) {
@@ -837,7 +839,7 @@ function activateCampaign(campaign, options = {}) {
   const app = $('#campaign-app');
   activeCampaignId = campaign.id;
   state = campaign;
-  syncLinkedCharacterProgression(campaign);
+  if (!isSummaryOnlyMode()) syncLinkedCharacterProgression(campaign);
   resetBoardRuntimeState();
   $('#campaigns-home').classList.add('hidden');
   app.classList.remove('hidden');
@@ -951,6 +953,11 @@ function updateAccessMode() {
   const locked = isSummaryOnlyMode();
   const app = $('#campaign-app');
   app.dataset.access = locked ? 'summary' : 'full';
+  $('#spectator-summary').hidden = !locked;
+  $('#campaign-context').textContent = locked ? getCampaignSystem().name : (state?.name || 'Campaña');
+  app.querySelectorAll('[data-dm-only], .view:not(#dashboard-view)').forEach(section => {
+    section.inert = locked;
+  });
   $('#lock-campaign-now').classList.toggle('hidden', !state?.passwordHash || locked);
   $$('[data-view]').forEach(button => {
     const shouldLock = locked && button.dataset.view !== 'dashboard';
@@ -967,7 +974,7 @@ function updateAccessMode() {
   const topbarButton = $('.topbar .primary-button');
   if (!topbarButton) return;
   if (locked) {
-    topbarButton.textContent = 'Desbloquear campaña';
+    topbarButton.textContent = 'Acceso DM';
     delete topbarButton.dataset.go;
     topbarButton.dataset.action = 'unlock-active-campaign';
     topbarButton.disabled = false;
@@ -987,8 +994,9 @@ async function openCampaign(id, options = {}) {
   if (!campaign) return false;
   if (USE_REMOTE_STORAGE) {
     try {
-      const data = await remoteStorage.getCampaign(id);
+      const data = await remoteStorage.getCampaign(id, { spectator: !unlockedCampaigns.has(id) });
       campaign = normalizeCampaign(data.campaign);
+      if (campaign.summaryOnly) unlockedCampaigns.delete(id);
     } catch (error) {
       showToast('No se pudo abrir la campaña compartida.');
       return false;
@@ -1062,7 +1070,8 @@ function renderCampaigns() {
     const sessionStats = getSessionStats(campaign);
     const sessionMeta = campaignSessionMeta(campaign).map(item => `<span>${escapeHTML(item)}</span>`).join("");
     const totalXP = campaign.totalAwarded ?? campaign.sessions.reduce((sum, session) => sum + (session.totalAwarded || 0), 0);
-    const nextStep = characterCount === 0
+    const spectator = Boolean(campaign.passwordHash && !unlockedCampaigns.has(campaign.id));
+    const nextStep = spectator ? 'Resumen en modo espectador.' : characterCount === 0
       ? "Siguiente paso: agrega los personajes de la mesa."
       : (sessionStats.registered === 0
         ? "Siguiente paso: registra la primera sesión."
@@ -1085,8 +1094,8 @@ function renderCampaigns() {
         <div class="campaign-next-step">${nextStep}</div>
       </div>
       <div class="campaign-card-actions">
-        <a class="primary-button open-campaign" href="${escapeHTML(campaignHref)}" data-id="${campaign.id}">Entrar a la campaña</a>
-        <details class="campaign-card-menu"><summary aria-label="Más acciones para ${escapeHTML(campaign.name)}">⋯</summary><div class="campaign-card-tools"><button class="text-button share-campaign" data-id="${campaign.id}">Compartir</button><button class="text-button edit-campaign" data-id="${campaign.id}">Editar</button><button class="text-button danger-button delete-campaign" data-id="${campaign.id}">Eliminar</button></div></details>
+        <a class="primary-button open-campaign" href="${escapeHTML(campaignHref)}" data-id="${campaign.id}">${spectator ? 'Ver resumen' : 'Entrar a la campaña'}</a>
+        <details class="campaign-card-menu"><summary aria-label="Más acciones para ${escapeHTML(campaign.name)}">⋯</summary><div class="campaign-card-tools"><button class="text-button share-campaign" data-id="${campaign.id}">Compartir</button>${spectator ? '' : `<button class="text-button edit-campaign" data-id="${campaign.id}">Editar</button><button class="text-button danger-button delete-campaign" data-id="${campaign.id}">Eliminar</button>`}</div></details>
       </div>
     </article>`;
   }).join("") : (campaigns.length
@@ -3350,7 +3359,7 @@ function navigate(view) {
     else button.removeAttribute('aria-current');
   });
   const titles = { dashboard: 'Resumen de campaña', characters: 'Personajes', prepare: 'Preparar próxima sesión', table: 'Modo mesa', 'finish-session': 'Finalizar sesión', 'new-session': 'Registrar nueva sesión', notes: 'Páginas de campaña', board: 'Tablero de conexiones', tools: 'Herramientas DM', log: 'Bitácora de campaña' };
-  $('#page-title').textContent = titles[view];
+  $('#page-title').textContent = isSummaryOnlyMode() ? state.name : titles[view];
   if (view === 'new-session') renderSessionForm();
   if (view === 'prepare') renderSessionPreparation();
   if (view === 'table') renderTableMode();
@@ -3396,7 +3405,24 @@ function characterAvatar(character, size = 43, fontSize = 17) {
   return `<span class="avatar" style="${baseStyle}background:${character.color}">${initial}</span>`;
 }
 
+function renderSpectatorSummary() {
+  const description = $('#spectator-description');
+  description.textContent = state.description || '';
+  description.hidden = !description.textContent.trim();
+  const recent = [...state.sessions].sort((a,b) => b.date.localeCompare(a.date) || b.number - a.number).slice(0,4);
+  $('#spectator-sessions').innerHTML = recent.length ? recent.map(session => `
+    <article class="timeline-item">
+      <div class="timeline-number">SESIÓN ${Number(session.number) || '—'}</div>
+      <div><h3>${escapeHTML(session.name || 'Sesión de campaña')}</h3><p>${formatDate(session.date)}</p></div>
+    </article>`).join('') : emptyState('Todavía no hay sesiones', 'Las sesiones registradas aparecerán aquí.');
+}
+
 function renderDashboard() {
+  if (isSummaryOnlyMode()) {
+    for (const selector of ['#stats-grid','#dashboard-characters','#recent-sessions','#campaign-search-results']) $(selector).replaceChildren();
+    renderSpectatorSummary();
+    return;
+  }
   const system = getCampaignSystem();
   const sessionStats = getSessionStats(state);
   const totalAwarded = state.sessions.reduce((sum, session) => sum + session.totalAwarded, 0);
@@ -3743,6 +3769,11 @@ function resetCharacterForm() {
 }
 
 function renderSessionForm() {
+  if (isSummaryOnlyMode()) {
+    $('#attendance-list').replaceChildren();
+    $('#individual-bonuses').replaceChildren();
+    return;
+  }
   updateSystemCopy();
   const system = getCampaignSystem();
   const sessionStats = getSessionStats(state);
@@ -4198,6 +4229,10 @@ function formatDate(date) {
 function renderAll() {
   if (!state) return;
   renderDashboard();
+  if (isSummaryOnlyMode()) {
+    $('#character-list').replaceChildren();
+    return;
+  }
   renderCharacters();
   if ($('#board-view')?.classList.contains('active')) renderBoard();
   if ($('#tools-view')?.classList.contains('active')) renderDmTools();
@@ -4212,21 +4247,33 @@ document.addEventListener('click', async event => {
     return;
   }
   if (event.target.closest('#lock-campaign-now')) {
-    if (!state?.passwordHash) return;
-    unlockedCampaigns.delete(state.id);
+    if (!state?.passwordHash || isSummaryOnlyMode()) return;
+    const id = state.id;
+    if (USE_REMOTE_STORAGE) await flushRemoteWorkspaceSave();
+    if (state?.id !== id || isSummaryOnlyMode()) return;
+    unlockedCampaigns.delete(id);
+    if (USE_REMOTE_STORAGE) remoteStorage.lockCampaign(id);
+    updateAccessMode();
+    navigate('dashboard');
+    renderAll();
+    renderSessionForm();
     if (USE_REMOTE_STORAGE) {
-      remoteStorage.lockCampaign(state.id);
       try {
-        const data = await remoteStorage.getCampaign(state.id);
-        const lockedCampaign = normalizeCampaign(data.campaign);
-        portfolio.campaigns = portfolio.campaigns.map(entry => entry.id === state.id ? lockedCampaign : entry);
-        state = lockedCampaign;
+        const data = await remoteStorage.getCampaign(id, { spectator: true });
+        if (state?.id === id && isSummaryOnlyMode()) {
+          const lockedCampaign = normalizeCampaign(data.campaign);
+          portfolio.campaigns = portfolio.campaigns.map(entry => entry.id === id ? lockedCampaign : entry);
+          state = lockedCampaign;
+          renderAll();
+        }
       } catch (error) {
-        showToast('La campaña se bloqueó, pero no se pudo actualizar el resumen.');
+        if (state?.id === id && isSummaryOnlyMode()) {
+          state = normalizeCampaign({ ...state, characters: [], sessions: state.sessions.slice(0,4).map(({number,date,name}) => ({number,date,name})), workspace: {}, summaryOnly: true });
+          portfolio.campaigns = portfolio.campaigns.map(entry => entry.id === id ? state : entry);
+          renderAll();
+        }
       }
     }
-    updateAccessMode();
-    renderAll();
     showToast('Campaña bloqueada en este dispositivo.');
     return;
   }
@@ -4857,10 +4904,11 @@ $('#unlock-form').addEventListener('submit', async event => {
   if (USE_REMOTE_STORAGE) {
     try {
       await remoteStorage.unlockCampaign(id, $('#unlock-password').value);
+      const data = await remoteStorage.getCampaign(id);
+      if (data.campaign?.summaryOnly !== false) throw new Error('Campaign unlock required');
+      const unlockedCampaign = normalizeCampaign(data.campaign);
       unlockedCampaigns.add(id);
       $('#unlock-modal').classList.add('hidden');
-      const data = await remoteStorage.getCampaign(id);
-      const unlockedCampaign = normalizeCampaign(data.campaign);
       portfolio.campaigns = portfolio.campaigns.map(entry => entry.id === id ? unlockedCampaign : entry);
       if (pendingUnlockAction === 'edit') openCampaignModal(unlockedCampaign);
       else if (pendingUnlockAction === 'delete') deleteCampaign(unlockedCampaign);

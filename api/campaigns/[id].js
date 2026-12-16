@@ -25,7 +25,7 @@ function mapCampaign(row, unlocked, latestSessionNumber = 0) {
     color: row.color || "#9b4e35",
     banner: row.banner || "",
     passwordHash: row.protected ? "protected" : "",
-    recoveryConfigured: Boolean(row.recovery_configured),
+    recoveryConfigured: unlocked && Boolean(row.recovery_configured),
     characters: [],
     sessions: [],
     sessionCount: row.session_count || 0,
@@ -137,17 +137,30 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 405, { error: "Method not allowed" });
     }
 
-    const [latestSession] = await supabaseFetch(`/sessions?campaign_id=eq.${encodeURIComponent(id)}&select=number&order=number.desc&limit=1`);
-    const campaign = mapCampaign(summary, unlocked, latestSession?.number);
-
-    const characters = await supabaseFetch(`/characters?campaign_id=eq.${encodeURIComponent(id)}&select=*&order=created_at.asc`);
-    campaign.characters = characters.map(mapCharacter);
-
-    const sessions = await supabaseFetch(`/sessions?campaign_id=eq.${encodeURIComponent(id)}&select=*&order=date.desc`);
-    campaign.sessions = unlocked ? sessions.map(mapSession) : sessions.slice(0, 4).map(mapSession);
-    campaign.workspace = unlocked ? await getCampaignWorkspace(id) : {};
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Vary", "Authorization");
+    const campaignPath = "campaign_id=eq." + encodeURIComponent(id);
+    let latestSessionNumber = Number(summary.latest_session_number || 0);
+    if (summary.latest_session_number == null) {
+      const [latestSession] = await supabaseFetch("/sessions?" + campaignPath + "&select=number&order=number.desc&limit=1");
+      latestSessionNumber = latestSession?.number || 0;
+    }
+    const campaign = mapCampaign(summary, unlocked, latestSessionNumber);
     campaign.summaryOnly = !unlocked;
 
+    if (!unlocked) {
+      const recent = await supabaseFetch("/sessions?" + campaignPath + "&select=number,date,name&order=date.desc,number.desc&limit=4");
+      // Explicit public projection; never serialize private character or session fields.
+      campaign.sessions = recent.slice(0, 4).map(({ number, date, name }) => ({ number, date, name }));
+      campaign.workspace = {};
+      return sendJson(res, 200, { campaign });
+    }
+
+    const characters = await supabaseFetch("/characters?" + campaignPath + "&select=*&order=created_at.asc");
+    const sessions = await supabaseFetch("/sessions?" + campaignPath + "&select=*&order=date.desc");
+    campaign.characters = characters.map(mapCharacter);
+    campaign.sessions = sessions.map(mapSession);
+    campaign.workspace = await getCampaignWorkspace(id);
     return sendJson(res, 200, { campaign });
   } catch (error) {
     return sendError(res, error);
