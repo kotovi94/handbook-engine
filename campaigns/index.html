@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/campaigns/styles.css">
   <link rel="stylesheet" href="/campaigns/companion-atlas.css">
   <link rel="stylesheet" href="/campaigns/atlas-living.css">
-  <link rel="stylesheet" href="/campaigns/atlas-interior.css">
+  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216c">
 </head>
 <body>
   <section id="campaigns-home" class="campaigns-home">
@@ -627,29 +627,66 @@
   </div>
 
 
+
   <dialog id="character-succession" aria-labelledby="succession-title">
-    <form id="character-succession-form">
-      <p class="eyebrow">PERSONAJES · D&D</p>
-      <h2 id="succession-title">Relevo de personaje</h2>
-      <p id="succession-from"></p>
-      <label>Nombre del personaje nuevo<input id="succession-name" autofocus required maxlength="60"></label>
-      <label>Clase nueva (opcional)<input id="succession-class" maxlength="40"></label>
-      <label>Progreso inicial<select id="succession-mode">
-        <option value="exact">Mismos PX exactos</option>
-        <option value="level">Mismo nivel, desde su mínimo</option>
-      </select></label>
-      <p id="succession-summary" aria-live="polite"></p>
-      <p>El anterior quedará retirado: no participará en nuevas sesiones. Su ficha y las sesiones pasadas se conservan.</p>
+    <form id="character-succession-form" novalidate>
+      <header class="succession-header">
+        <p class="eyebrow">PERSONAJES · D&D</p>
+        <h2 id="succession-title">Relevo de personaje</h2>
+        <p id="succession-from"></p>
+      </header>
+      <ol class="succession-steps" aria-label="Pasos del asistente">
+        <li aria-current="step">1. Ficha</li><li>2. Apariencia</li><li>3. Experiencia</li>
+      </ol>
+      <section data-succession-step="1" aria-labelledby="succession-step-one">
+        <h3 id="succession-step-one" tabindex="-1">Identidad del sucesor</h3>
+        <label>Jugador <span class="succession-lock">No se puede cambiar</span>
+          <input id="succession-player" readonly aria-readonly="true">
+        </label>
+        <label>Nombre del personaje nuevo<input id="succession-name" required maxlength="60" placeholder="Ej. Lyra Noctis"></label>
+        <label>Nueva clase<input id="succession-class" required maxlength="40" placeholder="Ej. Bardo · Colegio del Saber"></label>
+      </section>
+      <section data-succession-step="2" aria-labelledby="succession-step-two" hidden>
+        <h3 id="succession-step-two" tabindex="-1">Retrato y color de ficha</h3>
+        <div class="succession-appearance">
+          <div>
+            <label>Retrato del personaje<input id="succession-portrait" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <small>PNG, JPG o WebP de hasta 5 MB. No se copia el retrato anterior.</small>
+            <button type="button" class="text-button" id="succession-remove-portrait" hidden>Quitar retrato</button>
+            <label>Color de ficha<input id="succession-color" type="color" value="#526f65"></label>
+          </div>
+          <figure class="succession-portrait-preview" id="succession-portrait-preview">
+            <div><img id="succession-portrait-image" alt="Vista previa del retrato" hidden><b id="succession-initial" aria-hidden="true"></b></div>
+            <figcaption>Vista previa</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section data-succession-step="3" aria-labelledby="succession-step-three" hidden>
+        <h3 id="succession-step-three" tabindex="-1">Experiencia y confirmación</h3>
+        <label>Progreso inicial<select id="succession-mode">
+          <option value="exact">Mantener los PX exactos</option>
+          <option value="level">Mismo nivel, desde su mínimo</option>
+        </select></label>
+        <div class="succession-summary">
+          <p id="succession-review"></p>
+          <p id="succession-summary" aria-live="polite"></p>
+        </div>
+        <p class="succession-note">El personaje anterior se retirará del grupo activo. Su ficha y las sesiones pasadas se conservan.</p>
+      </section>
       <p id="succession-error" role="alert"></p>
-      <div class="form-actions">
+      <footer class="succession-actions">
         <button type="button" class="secondary-button" id="succession-cancel">Cancelar</button>
-        <button type="submit" class="primary-button">Confirmar relevo</button>
-      </div>
+        <div>
+          <button type="button" class="secondary-button" id="succession-back" hidden>Atrás</button>
+          <button type="submit" class="primary-button" id="succession-submit">Siguiente</button>
+        </div>
+      </footer>
     </form>
   </dialog>
 
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/campaigns/app.js?v=20261216b"></script>
+  <script type="module" src="/campaigns/app.js?v=20261216c"></script>
   <script type="module" src="/campaigns/atlas-living.js"></script>
 </body>
 </html>

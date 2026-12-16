@@ -1172,7 +1172,7 @@ function updateCharacterPortraitPreview() {
   $('#remove-character-portrait').classList.toggle('hidden', !pendingCharacterPortrait);
 }
 
-function resizeImage(file, { maxWidth = 1600, quality = .82 } = {}) {
+function resizeImage(file, { maxWidth = 1600, maxHeight = Infinity, quality = .82 } = {}) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = reject;
@@ -1180,7 +1180,7 @@ function resizeImage(file, { maxWidth = 1600, quality = .82 } = {}) {
       const image = new Image();
       image.onerror = reject;
       image.onload = () => {
-        const scale = Math.min(1, maxWidth / image.width);
+        const scale = Math.min(1, maxWidth / image.width, maxHeight / image.height);
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(image.width * scale);
         canvas.height = Math.round(image.height * scale);
@@ -3422,80 +3422,190 @@ function canUseSuccession() {
   return window.location.hostname === '127.0.0.1'
     && new URLSearchParams(window.location.search).has('relevo-demo');
 }
+
 const successionProgression = { getLevel, thresholds: XP_THRESHOLDS };
 let successionDraft = null;
+const successionDialog = $('#character-succession');
+const successionForm = $('#character-succession-form');
 
-function updateSuccessionPreview() {
-  if (!successionDraft) return;
+function setSuccessionControls() {
+  const d = successionDraft;
+  const step = d?.step || 1;
+  $$('#character-succession [data-succession-step]').forEach(panel => {
+    panel.hidden = Number(panel.dataset.successionStep) !== step;
+  });
+  $$('#character-succession .succession-steps li').forEach((li,i) => {
+    if(i + 1 === step) li.setAttribute('aria-current','step');
+    else li.removeAttribute('aria-current');
+    li.classList.toggle('is-complete',i + 1 < step);
+  });
+  const back = $('#succession-back');
+  const submit = $('#succession-submit');
+  back.hidden = step === 1 || Boolean(d?.locked);
+  back.disabled = Boolean(d?.busy || d?.reading);
+  $('#succession-cancel').disabled = Boolean(d?.busy);
+  const cancel = d?.saved ? 'Cerrar y editar después' : 'Cancelar';
+  $('#succession-cancel').textContent = cancel;
+  submit.textContent = d?.saved ? 'Reintentar apariencia' : (d?.locked ? 'Reintentar confirmación' : (step === 3 ? 'Confirmar relevo' : 'Siguiente'));
+  submit.disabled = Boolean(d?.busy || d?.reading || (step === 3 && !d?.previewValid && !d?.locked));
+  ['name','class','mode','portrait','color','remove-portrait'].forEach(field => {
+    $('#succession-'+field).disabled = Boolean(d?.busy || d?.locked || (d?.reading && ['portrait','remove-portrait'].includes(field)));
+  });
+  $('#succession-remove-portrait').hidden = !d?.portrait;
+}
+function paintSuccessionPortrait() {
+  const img = $('#succession-portrait-image');
+  const initial = $('#succession-initial');
+  const data = successionDraft?.portrait || '';
+  if (data) img.src = data;
+  else img.removeAttribute('src');
+  img.hidden = !data;
+  initial.hidden = Boolean(data);
+  initial.textContent = $('#succession-name').value.trim().slice(0,1).toUpperCase() || '·';
+  $('#succession-portrait-preview').style.setProperty('--relevo-color',$('#succession-color').value);
+}
+function updateSuccessionPreview({ keepError = false } = {}) {
+  const d = successionDraft;
+  if (!d || d.locked) return;
+  if (!keepError) $('#succession-error').textContent = '';
   try {
-    const p = previewSuccession(state, successionDraft.id, $('#succession-mode').value, successionProgression);
-    $('#succession-from').textContent = (p.source.player ? p.source.player + ' · ' : '') + p.source.name;
-    $('#succession-summary').textContent = 'Ficha anterior: ' + formatResource(p.before) + ' históricos. Nueva ficha: ' + formatResource(p.inherited) + ', nivel ' + p.level + '.';
-    successionDraft.expectedXp = p.before;
-    $('#succession-error').textContent = '';
-  } catch (error) { $('#succession-error').textContent = error.message; }
+    const p = previewSuccession(state,d.id,$('#succession-mode').value,successionProgression);
+    $('#succession-from').textContent = 'Reemplaza a ' + p.source.name;
+    $('#succession-player').value = p.source.player || 'Sin jugador asignado';
+    const name = $('#succession-name').value.trim();
+    const cls = $('#succession-class').value.trim();
+    $('#succession-review').textContent = [name,cls,p.source.player,d.portrait?'Con retrato':'Sin retrato','Color '+$('#succession-color').value.toUpperCase()].filter(Boolean).join(' · ');
+    $('#succession-summary').textContent = 'Ficha anterior: ' + formatResource(p.before) + ' históricos. Ficha nueva: ' + formatResource(p.inherited) + ', nivel ' + p.level + '.';
+    d.expectedXp = p.before;
+    d.previewValid = true;
+  } catch (error) {
+    d.previewValid = false;
+    $('#succession-error').textContent = error.message;
+  }
+}
+function goSuccessionStep(step) {
+  successionDraft.step = step;
+  updateSuccessionPreview();
+  paintSuccessionPortrait();
+  setSuccessionControls();
+  successionDialog.querySelector('[data-succession-step="'+step+'"] h3').focus();
 }
 $('#character-list').addEventListener('click', event => {
   const button = event.target.closest('[data-succession-from]');
   if (!button || !canUseSuccession()) return;
-  $('#character-succession-form').reset();
-  successionDraft = {id:button.dataset.successionFrom, campaignId:state.id, requestId:uid(), busy:false};
+  successionForm.reset();
+  successionDraft = {id:button.dataset.successionFrom,campaignId:state.id,requestId:uid(),step:1,portrait:'',busy:false,previewValid:false, opener:button};
   updateSuccessionPreview();
-  $('#character-succession').showModal();
+  paintSuccessionPortrait();
+  setSuccessionControls();
+  successionDialog.showModal();
+  $('#succession-name').focus();
 });
-$('#succession-mode').addEventListener('change', updateSuccessionPreview);
-$('#succession-cancel').addEventListener('click', () => $('#character-succession').close());
-$('#character-succession-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (!canUseSuccession() || !successionDraft || successionDraft.busy || state?.id !== successionDraft.campaignId) return;
-  if (USE_REMOTE_STORAGE) {
-    const draft = successionDraft;
-    const button = $('#character-succession-form button[type="submit"]');
-    draft.busy = true;
-    button.disabled = true;
-    $('#succession-error').textContent = '';
-    let saved = false;
-    try {
-      await remoteStorage.transferCharacterXp(draft.campaignId, {
-        fromId: draft.id, expectedXp: draft.expectedXp, requestId: draft.requestId,
-        name: $('#succession-name').value, className: $('#succession-class').value,
-        mode: $('#succession-mode').value,
-      });
-      saved = true;
-      $('#character-succession').close();
-      successionDraft = null;
-      if (activeCampaignId === draft.campaignId) await reloadActiveCampaign();
-      resetCharacterForm();
-      showToast('Relevo registrado. El historial anterior se mantuvo.');
-    } catch (error) {
-      if (saved) showToast('Relevo guardado. Recarga la campaña para ver el resultado.');
-      else $('#succession-error').textContent = error.message;
-    } finally {
-      draft.busy = false;
-      button.disabled = false;
-    }
+$('#succession-mode').addEventListener('change',()=>{updateSuccessionPreview();setSuccessionControls()});
+$('#succession-color').addEventListener('input',paintSuccessionPortrait);
+$('#succession-portrait').addEventListener('change',async event=>{
+  const d = successionDraft, input = event.currentTarget, file = input.files[0];
+  if(!d || !file || d.locked) return;
+  if(file.size > 5*1024*1024 || !['image/png','image/jpeg','image/webp'].includes(file.type)){
+    input.value = '';
+    $('#succession-error').textContent = 'Selecciona una imagen PNG, JPG o WebP de hasta 5 MB.';
     return;
   }
+  d.reading = true;
+  setSuccessionControls();
   try {
-    const currentPortfolio = loadPortfolio();
-    const current = currentPortfolio.campaigns.find(c => c.id === successionDraft.campaignId);
-    if (!current) throw new Error('No se encontró la campaña en este navegador.');
-    const next = normalizeCampaign(applySuccession(current, {
-      fromId: successionDraft.id, expectedXp: successionDraft.expectedXp,
-      name: $('#succession-name').value, className: $('#succession-class').value,
-      mode: $('#succession-mode').value, toId: uid(), eventId: uid(),
-      now: new Date().toISOString(),
-    }, successionProgression));
-    const nextPortfolio = {...currentPortfolio, campaigns: currentPortfolio.campaigns.map(c => c.id === current.id ? next : c)};
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextPortfolio));
-    state = next;
-    portfolio = nextPortfolio;
-    $('#character-succession').close();
-    successionDraft = null;
-    resetCharacterForm();
-    renderAll();
-    showToast('Relevo registrado. El historial anterior se mantuvo.');
-  } catch (error) { $('#succession-error').textContent = error.message; }
+    const portrait = await resizeImage(file,{maxWidth:640,maxHeight:640,quality:.8});
+    if(successionDraft !== d) return;
+    if(!portrait.startsWith('data:image/jpeg;base64,') || portrait.length>530000) throw Error();
+    d.portrait = portrait;
+    $('#succession-error').textContent = '';
+  } catch {
+    if(successionDraft !== d) return;
+    input.value='';
+    $('#succession-error').textContent='No se pudo preparar el retrato. Prueba con otra imagen.';
+  } finally {
+    if(successionDraft === d){d.reading=false;paintSuccessionPortrait();setSuccessionControls()}
+  }
+});
+$('#succession-remove-portrait').addEventListener('click',()=>{
+  const d=successionDraft;if(!d || d.locked) return;
+  d.portrait='';$('#succession-portrait').value='';paintSuccessionPortrait();setSuccessionControls();
+});
+$('#succession-back').addEventListener('click',()=>{
+  if(successionDraft && !successionDraft.locked && !successionDraft.reading && successionDraft.step>1) goSuccessionStep(successionDraft.step-1);
+});
+$('#succession-cancel').addEventListener('click',()=>{if(!successionDraft?.busy) successionDialog.close()});
+successionDialog.addEventListener('cancel',event=>{if(successionDraft?.busy) event.preventDefault()});
+successionDialog.addEventListener('close',()=>{
+  if(!successionDialog.open){const opener=successionDraft?.opener;successionDraft=null;if(opener?.isConnected) opener.focus()}
+});
+async function finishSuccession(draft) {
+  successionDialog.close();
+  if(USE_REMOTE_STORAGE && activeCampaignId===draft.campaignId) {
+    try { await reloadActiveCampaign() }
+    catch { showToast('Relevo guardado. Recarga la campaña para ver los cambios.');return }
+  }
+  resetCharacterForm();
+  renderAll();
+  showToast('Relevo registrado. El historial anterior se mantuvo.');
+}
+successionForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const d=successionDraft;
+  if(!d || d.busy || d.reading || state?.id!==d.campaignId || !canUseSuccession()) return;
+  if(d.step===1) {
+    for (const selector of ['#succession-name','#succession-class']) {
+      const input=$(selector);
+      input.value=input.value.trim();
+      if (!input.reportValidity()) {input.focus();return}
+    }
+    goSuccessionStep(2);return;
+  }
+  if(d.step===2){goSuccessionStep(3);return}
+  if(!d.previewValid && !d.locked)return;
+
+  const payload = d.payload || {
+    fromId:d.id,expectedXp:d.expectedXp,requestId:d.requestId,
+    name:$('#succession-name').value.trim(),className:$('#succession-class').value.trim(),
+    mode:$('#succession-mode').value,color:$('#succession-color').value,portrait:d.portrait,
+  };
+  d.payload=payload;
+  d.busy=true;
+  d.locked=true;
+  $('#succession-error').textContent='';
+  setSuccessionControls();
+  try {
+    if(USE_REMOTE_STORAGE) {
+      const result = await remoteStorage.transferCharacterXp(d.campaignId,payload);
+      d.saved=true;
+      if(result.appearanceSaved===false){
+        if(activeCampaignId===d.campaignId) {
+          try { await reloadActiveCampaign() } catch { /* Retry stays available. */ }
+        }
+        $('#succession-error').textContent = result.message || 'El relevo y los PX ya se guardaron. Reintenta solo el retrato y color.';
+        return;
+      }
+    } else {
+      const currentPortfolio=loadPortfolio();
+      const current=currentPortfolio.campaigns.find(c=>c.id===d.campaignId);
+      if(!current) throw new Error('No se encontró la campaña en este navegador.');
+      const next=normalizeCampaign(applySuccession(current,{
+        ...payload, toId:uid(),eventId:uid(),now:new Date().toISOString(),
+      },successionProgression));
+      const nextPortfolio={...currentPortfolio,campaigns:currentPortfolio.campaigns.map(c=>c.id===current.id?next:c)};
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(nextPortfolio));
+      state=next;portfolio=nextPortfolio;
+      d.saved=true;
+    }
+    await finishSuccession(d);
+  } catch(error) {
+    const safeToEdit = !d.saved && (!USE_REMOTE_STORAGE || [400,401,403,404,409].includes(error.status));
+    if(safeToEdit){d.locked=false;d.payload=null}
+    $('#succession-error').textContent=error.message || 'No se pudo confirmar el relevo.';
+  } finally {
+    d.busy=false;
+    if(successionDraft===d)setSuccessionControls();
+  }
 });
 
 function renderCharacters() {

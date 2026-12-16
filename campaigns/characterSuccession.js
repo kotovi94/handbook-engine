@@ -36,7 +36,9 @@ export function applySuccession(campaign, data, progression) {
   const replacement = {
     id: data.toId, kind:'player', name, player: p.source.player || '',
     className: String(data.className || '').trim().slice(0, 40),
-    xp: p.inherited, color:'#526f65', portrait:'', metadata:{ xpSuccession:{ incoming: record } },
+    xp: p.inherited, color:/^#[a-f0-9]{6}$/i.test(data.color || '') ? data.color : '#526f65',
+    portrait: typeof data.portrait === 'string' && data.portrait.length <= 530000 && /^data:image\/jpeg;base64,/.test(data.portrait) ? data.portrait : '',
+    metadata:{ xpSuccession:{ incoming: record } },
   };
   return { ...campaign, characters: [...campaign.characters.map(c => c.id === p.source.id ? retired : c), replacement] };
 }

@@ -275,3 +275,34 @@ test('el relevo valida datos y manda una sola operación autenticada y transacci
   assert.equal(requests[0][0],'/rpc/d20_releve_character');
   assert.deepEqual(requests[0][1],{p_campaign:cap,p_source:characterId,p_access_version:3,p_expected_xp:9283.16,p_name:'Bruma',p_class_name:'Bardo',p_mode:'exact',p_request_id:operationId});
 });
+
+test('el relevo guarda retrato y color sin tocar XP, y un reintento no pisa una apariencia editada',async()=>{
+  let mode='write';
+  const patches=[];
+  const calls=[];
+  const dest='f4444444-4444-4444-8444-444444444444';
+  const portrait='data:image/jpeg;base64,/9j/AQID';
+  const handler=loadHandlerWithStub('../api/campaigns/[id]/succession.js',{
+    getBearerToken:()=> 'token',verifyUnlockToken:()=>true,readBody:async req=>req.body,
+    supabaseFetch:async(path,opts)=>{
+      calls.push(path);
+      if(path.startsWith('/campaigns'))return [{id:cap,system_id:'dnd5e2024',password_hash:'protected',access_version:3}];
+      if(path.startsWith('/rpc'))return {id:operationId,toId:dest,inheritedXp:9283.16};
+      if(opts?.method==='PATCH'){
+        patches.push(JSON.parse(opts.body));
+        assert.match(decodeURIComponent(path), /portrait=eq\.&metadata->xpSuccession->>outgoing=is.null/);
+        return mode==='write'?[{id:dest}]:[];
+      }
+      return [{color:'#aa4300',portrait:mode==='same'?portrait:'different-portrait'}];
+    },
+    sendJson:(res,status,body)=>Object.assign(res,{status,body}),
+  });
+  const save = async (over={})=>{let res={};await handler({query:{id:cap},method:'POST',body:{...input,color:'#aa4300',portrait,...over}},res);return res};
+  assert.equal((await save()).body.appearanceSaved,true);
+  assert.deepEqual(Object.keys(patches[0]).sort(),['color','portrait','updated_at']);
+  mode='same';assert.equal((await save()).body.appearanceSaved,true);
+  mode='edited';assert.equal((await save()).body.appearanceSaved,false);
+  const before=calls.filter(p=>p.startsWith('/rpc')).length;
+  assert.equal((await save({portrait:'data:image/svg+xml;base64,AAAA'})).status,400);
+  assert.equal(calls.filter(p=>p.startsWith('/rpc')).length,before);
+});
