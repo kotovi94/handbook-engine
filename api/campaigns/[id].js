@@ -49,6 +49,23 @@ function mapCharacter(row) {
   };
 }
 
+function isPublicCharacter(row) {
+  const visibility = row.metadata?.visibility;
+  if (visibility) return visibility.audience === "players" && visibility.state === "revealed";
+  return row.metadata?.kind !== "npc";
+}
+
+function mapPublicCharacter(row) {
+  const rosterStatus = row.metadata?.rosterStatus;
+  return {
+    id: row.id, name: row.name, player: row.player || "",
+    className: row.class_name || "", xp: Number(row.xp || 0),
+    color: row.color || "#b97a45", portrait: row.portrait || "",
+    rosterStatus: ["dead", "unavailable"].includes(rosterStatus) ? rosterStatus : "active",
+    retired: Boolean(row.metadata?.xpSuccession?.outgoing),
+  };
+}
+
 function mapSession(row) {
   return {
     id: row.id,
@@ -149,8 +166,12 @@ module.exports = async function handler(req, res) {
     campaign.summaryOnly = !unlocked;
 
     if (!unlocked) {
-      const recent = await supabaseFetch("/sessions?" + campaignPath + "&select=number,date,name&order=date.desc,number.desc&limit=4");
-      // Explicit public projection; never serialize private character or session fields.
+      const [recent, characters] = await Promise.all([
+        supabaseFetch("/sessions?" + campaignPath + "&select=number,date,name&order=date.desc,number.desc&limit=4"),
+        supabaseFetch("/characters?" + campaignPath + "&select=id,name,player,class_name,xp,color,portrait,metadata&order=created_at.asc"),
+      ]);
+      // Only the public-facing sheet. Notes, documents and backstage metadata never leave the server.
+      campaign.characters = characters.filter(isPublicCharacter).map(mapPublicCharacter);
       campaign.sessions = recent.slice(0, 4).map(({ number, date, name }) => ({ number, date, name }));
       campaign.workspace = {};
       return sendJson(res, 200, { campaign });

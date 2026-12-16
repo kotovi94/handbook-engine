@@ -246,12 +246,21 @@ test('el DM desbloqueado puede publicar la última sesión sin modificar experie
   }
 });
 
-test('el espectador recibe solo títulos y fechas recientes, sin fichas, notas ni repartos', async () => {
+test('el espectador recibe fichas públicas y títulos recientes, sin notas privadas ni repartos', async () => {
   const calls = [];
   const mocks = {
     ...apiMocks({}, async url => {
       calls.push(url);
       if (url.startsWith('/campaign_summaries')) return [{id:'camp-1',name:'Mesa',protected:true,access_version:3,recovery_configured:true,session_count:5,latest_session_number:47}];
+      if (url.startsWith('/characters?')) {
+        assert.doesNotMatch(url,/select=\*/);
+        return [
+          {id:'pc1',name:'Mar',player:'Ana',class_name:'Barda',xp:6500,color:'#aabbee',portrait:'https://example.test/mar.png',
+            notes:{plainText:'PRIVADO'},metadata:{rosterStatus:'unavailable',characterDocument:{secret:true},xpSuccession:{outgoing:{toName:'segunda identidad'}}}},
+          {id:'dm-pc',name:'Oculto',metadata:{visibility:{audience:'dm',state:'revealed'}}},
+          {id:'npc1',name:'Villano',metadata:{kind:'npc'}},
+        ];
+      }
       assert.match(url,/select=number,date,name&order=date.desc,number.desc&limit=4$/);
       return Array.from({length:5}, (_,i) => ({id:'id-interno',number:47-i,date:'2026-12-11',name:'Crónica jugada',notes:{dm:'secreto'},pools:{manual:25},allocations:[{characterId:'privado'}],total_awarded:25}));
     }),
@@ -264,12 +273,15 @@ test('el espectador recibe solo títulos y fechas recientes, sin fichas, notas n
     assert.equal(res.statusCode,200);
     const c = res.payload.campaign;
     assert.equal(c.summaryOnly,true);
-    assert.deepEqual(c.characters,[]);
+    assert.deepEqual(c.characters,[{
+      id:'pc1',name:'Mar',player:'Ana',className:'Barda',xp:6500,color:'#aabbee',portrait:'https://example.test/mar.png',
+      rosterStatus:'unavailable',retired:true,
+    }]);
     assert.deepEqual(c.workspace,{});
     assert.equal(c.recoveryConfigured,false);
     assert.equal(c.sessions.length,4);
     assert.deepEqual(c.sessions[0],{number:47,date:'2026-12-11',name:'Crónica jugada'});
-    assert.equal(calls.length,2);
+    assert.equal(calls.length,3);
     assert.equal(res.headers['Cache-Control'],'private, no-store');
   } finally { loaded.restore(); }
 });

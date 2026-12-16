@@ -367,15 +367,15 @@ function resolveCampaignAppearance(preference = 'auto') {
 function applyCampaignAppearance() {
   const app = $('#campaign-app');
   app.dataset.appearance = resolveCampaignAppearance(app.dataset.appearancePreference);
+  const visibleAppearance = app.classList.contains('hidden') ? globalAppearance : app.dataset.appearance;
+  document.body.classList.toggle('campaigns-dark', visibleAppearance === 'dark');
+  document.body.dataset.appearance = visibleAppearance;
   $$('#campaign-mode-control input[type="radio"]').forEach(option => {
     option.checked = option.value === campaignAppearanceOverride;
   });
 }
 
 function applyGlobalAppearance() {
-  document.body.classList.toggle('campaigns-dark', globalAppearance === 'dark');
-  document.body.dataset.appearance = globalAppearance;
-
   const toggle = $('#campaigns-mode-toggle');
   if (toggle) {
     const nextLabel = globalAppearance === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro';
@@ -951,23 +951,28 @@ function openRecoveryReset(campaignId) {
   $('#recovery-code').focus();
 }
 
+const SPECTATOR_VIEWS = new Set(['dashboard', 'characters']);
+
 function updateAccessMode() {
   const locked = isSummaryOnlyMode();
   const app = $('#campaign-app');
   app.dataset.access = locked ? 'summary' : 'full';
   $('#spectator-summary').hidden = !locked;
+  $('#spectator-history').hidden = !locked;
+  $('#character-readonly-note').hidden = !locked;
+  $('#dashboard-characters-link').textContent = locked ? 'Ver todos los personajes' : 'Gestionar personajes';
   $('#campaign-context').textContent = locked ? getCampaignSystem().name : (state?.name || 'Campaña');
-  app.querySelectorAll('[data-dm-only], .view:not(#dashboard-view)').forEach(section => {
+  app.querySelectorAll('[data-dm-only], .view:not(#dashboard-view, #characters-view)').forEach(section => {
     section.inert = locked;
   });
   $('#lock-campaign-now').classList.toggle('hidden', !state?.passwordHash || locked);
   $$('[data-view]').forEach(button => {
-    const shouldLock = locked && button.dataset.view !== 'dashboard';
+    const shouldLock = locked && !SPECTATOR_VIEWS.has(button.dataset.view);
     button.disabled = shouldLock;
     button.classList.toggle('is-locked', shouldLock);
   });
   $$('[data-go]').forEach(button => {
-    const shouldLock = locked && button.dataset.go !== 'dashboard';
+    const shouldLock = locked && !SPECTATOR_VIEWS.has(button.dataset.go);
     button.disabled = shouldLock;
     button.classList.toggle('is-locked', shouldLock);
   });
@@ -1033,6 +1038,7 @@ function showCampaignsHome(options = {}) {
   state = null;
   $('#campaign-app').classList.add('hidden');
   $('#campaigns-home').classList.remove('hidden');
+  applyGlobalAppearance();
   renderCampaigns();
   if (options.updateUrl !== false) updateCampaignsHomeUrl({ replace: Boolean(options.replaceUrl) });
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3344,7 +3350,7 @@ async function saveFinishedSession(event) {
 
 function navigate(view) {
   if (!state) return;
-  if (isSummaryOnlyMode() && view !== 'dashboard') {
+  if (isSummaryOnlyMode() && !SPECTATOR_VIEWS.has(view)) {
     requestCampaignUnlock(state, 'open');
     return;
   }
@@ -3361,7 +3367,7 @@ function navigate(view) {
     else button.removeAttribute('aria-current');
   });
   const titles = { dashboard: 'Resumen de campaña', characters: 'Personajes', prepare: 'Preparar próxima sesión', table: 'Modo mesa', 'finish-session': 'Finalizar sesión', 'new-session': 'Registrar nueva sesión', notes: 'Páginas de campaña', board: 'Tablero de conexiones', tools: 'Herramientas DM', log: 'Bitácora de campaña' };
-  $('#page-title').textContent = isSummaryOnlyMode() ? state.name : titles[view];
+  $('#page-title').textContent = isSummaryOnlyMode() && view === 'dashboard' ? state.name : titles[view];
   if (view === 'new-session') renderSessionForm();
   if (view === 'prepare') renderSessionPreparation();
   if (view === 'table') renderTableMode();
@@ -3374,7 +3380,7 @@ function navigate(view) {
   window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' });
 }
 
-function characterCard(character) {
+function characterCard(character, readOnly = false) {
   const system = getCampaignSystem();
   const progress = getProgress(character.xp);
   const subtitle = [character.className, character.player ? `Jugador: ${character.player}` : ''].filter(Boolean).join(' · ') || 'Aventurero';
@@ -3383,8 +3389,10 @@ function characterCard(character) {
     ? 'PP actuales o disponibles'
     : (progress.next ? `${formatResource(progress.remaining)} para nivel ${progress.level + 1}` : system.maxProgressText);
   const progressValue = system.id === 'cyberpunkRed' ? `Actual: ${formatResource(character.xp)}` : formatResource(character.xp);
-  const cyberpunkPpSummary = system.id === 'cyberpunkRed' ? renderCyberpunkCharacterPpSummary(cyberpunkLedger) : '';
-  const noteExcerpt = compactText(character.notes?.plainText || '', 110);
+  const cyberpunkPpSummary = !readOnly && system.id === 'cyberpunkRed' ? renderCyberpunkCharacterPpSummary(cyberpunkLedger) : '';
+  const noteExcerpt = readOnly ? '' : compactText(character.notes?.plainText || '', 110);
+  const status = getRosterStatus(character);
+  const retired = character.retired || isRetiredCharacter(character);
   return `
     <article class="character-card">
       <div class="character-top">
@@ -3392,6 +3400,7 @@ function characterCard(character) {
         <div class="character-meta"><h3>${escapeHTML(character.name)}</h3><p>${escapeHTML(subtitle)}</p>${noteExcerpt ? `<p class="character-note-excerpt">${escapeHTML(noteExcerpt)}</p>` : ''}</div>
         <div class="level-badge">${system.progressName.toUpperCase()}<b>${system.id === 'cyberpunkRed' ? formatNumber(progress.level) : progress.level}</b></div>
       </div>
+      ${readOnly && (retired || status !== 'active') ? `<span class="character-roster-status" data-status="${status}">${retired ? 'Retirado' : rosterStatusLabels[status]}</span>` : ''}
       <div class="progress-track"><div class="progress-fill" style="width:${progress.percent}%"></div></div>
       <div class="progress-caption"><span>${progressValue}</span><span>${progressCaption}</span></div>
       ${cyberpunkPpSummary}
@@ -3400,11 +3409,31 @@ function characterCard(character) {
 
 function characterAvatar(character, size = 43, fontSize = 17) {
   const initial = escapeHTML(character.name.charAt(0).toUpperCase());
-  const baseStyle = `width:${size}px;height:${size}px;font-size:${fontSize}px;`;
-  if (character.portrait) {
-    return `<span class="avatar" style="${baseStyle}background-image:url('${character.portrait}');background-color:${character.color}" aria-label="${escapeHTML(character.name)}"></span>`;
-  }
-  return `<span class="avatar" style="${baseStyle}background:${character.color}">${initial}</span>`;
+  const color = /^#[0-9a-f]{6}$/i.test(character.color || '') ? character.color : '#b97a45';
+  const linear = hex => {
+    const channel = parseInt(hex, 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * linear(color.slice(1, 3)) + 0.7152 * linear(color.slice(3, 5)) + 0.0722 * linear(color.slice(5, 7));
+  const ink = luminance > 0.179 ? '#000' : '#fff';
+  const portrait = String(character.portrait || '').trim();
+  const safePortrait = /^(?:https?:\/\/|\/(?![\/\\])|data:image\/(?:png|jpe?g|webp|gif);base64,)/i.test(portrait) ? portrait : '';
+  return `<span class="avatar" style="width:${size}px;height:${size}px;font-size:${fontSize}px;background-color:${color};color:${ink}" aria-hidden="true">
+    ${initial}${safePortrait ? `<img class="character-avatar-image" src="${escapeHTML(safePortrait)}" alt="" decoding="async">` : ''}
+  </span>`;
+}
+document.addEventListener('error', event => {
+  if (event.target.matches?.('.character-avatar-image')) event.target.hidden = true;
+}, true);
+
+function spectatorCharacters() {
+  return state.characters.filter(character => {
+    const visibility = character.metadata?.visibility || character.visibility;
+    if (character.metadata?.kind === 'npc') {
+      return visibility?.audience === 'players' && visibility?.state === 'revealed' && Boolean(character.metadata?.visibility);
+    }
+    return visibility?.audience === 'players' && visibility?.state === 'revealed';
+  });
 }
 
 function renderSpectatorSummary() {
@@ -3421,7 +3450,9 @@ function renderSpectatorSummary() {
 
 function renderDashboard() {
   if (isSummaryOnlyMode()) {
-    for (const selector of ['#stats-grid','#dashboard-characters','#recent-sessions','#campaign-search-results']) $(selector).replaceChildren();
+    for (const selector of ['#stats-grid','#recent-sessions','#campaign-search-results']) $(selector).replaceChildren();
+    $('#dashboard-characters').innerHTML = spectatorCharacters().map(character => characterCard(character, true)).join('')
+      || emptyState('Todavía no hay personajes', 'Las fichas visibles aparecerán aquí.');
     renderSpectatorSummary();
     return;
   }
@@ -3441,7 +3472,7 @@ function renderDashboard() {
   ].map(([label, value]) => `<article class="stat-card"><span>${label}</span><strong>${value}</strong></article>`).join('');
 
   $('#dashboard-characters').innerHTML = activeCharacters().length
-    ? activeCharacters().map(characterCard).join('')
+    ? activeCharacters().map(character => characterCard(character)).join('')
     : emptyState('Aún no hay personajes', `Añade a los aventureros de la campaña para comenzar a registrar ${system.resourceName}.`, 'characters', 'Crear primer personaje');
 
   const recent = [...state.sessions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 4);
@@ -3462,7 +3493,7 @@ function emptyState(title, copy, view, action) {
 
 const rosterStatusLabels = { active: "Activo", dead: "Muerto", unavailable: "Fuera de servicio" };
 function getRosterStatus(character) {
-  const status = character?.metadata?.rosterStatus;
+  const status = character?.rosterStatus || character?.metadata?.rosterStatus;
   return status === "dead" || status === "unavailable" ? status : "active";
 }
 function activeCharacters(campaign = state) {
@@ -3714,16 +3745,18 @@ successionForm.addEventListener('submit', async event => {
 
 function renderCharacters() {
   const system = getCampaignSystem();
-  $('#character-list').innerHTML = state.characters.length ? state.characters.map(character => {
+  const readOnly = isSummaryOnlyMode();
+  const characters = readOnly ? spectatorCharacters() : state.characters;
+  $('#character-list').innerHTML = characters.length ? characters.map(character => {
     const progress = getProgress(character.xp);
     const cyberpunkLedger = system.id === 'cyberpunkRed' ? getCyberpunkLedgerEntry(character.id) : null;
     const progressLabel = system.id === 'cyberpunkRed' ? '' : `Nivel ${progress.level}`;
     const progressHelp = system.id === 'cyberpunkRed'
-      ? `${formatCyberpunkLedgerLine(cyberpunkLedger)} | ${formatCyberpunkLastSessionLine(cyberpunkLedger)}`
+      ? (readOnly ? 'PP actuales o disponibles' : `${formatCyberpunkLedgerLine(cyberpunkLedger)} | ${formatCyberpunkLastSessionLine(cyberpunkLedger)}`)
       : (progress.next ? `${formatResource(progress.remaining)} para subir` : system.maxProgressText);
-    const noteExcerpt = compactText(character.notes?.plainText || '', 130);
+    const noteExcerpt = readOnly ? '' : compactText(character.notes?.plainText || '', 130);
     const rosterStatus = getRosterStatus(character);
-    const retired = isRetiredCharacter(character);
+    const retired = character.retired || isRetiredCharacter(character);
     return `<article class="character-row">
       ${characterAvatar(character)}
       <div class="character-meta">
@@ -3737,17 +3770,17 @@ function renderCharacters() {
       </div>
       <div class="xp-amount"><strong>${formatResource(character.xp)}</strong><small>${progressHelp}</small></div>
       ${noteExcerpt ? `<p class="character-note-excerpt">${escapeHTML(noteExcerpt)}</p>` : ''}
-      ${retired ? '' : `<div class="row-actions">
+      ${retired || readOnly ? '' : `<div class="row-actions">
         <button class="text-button edit-character" data-id="${escapeHTML(character.id)}">Editar</button>
         ${canUseSuccession() && character.kind !== 'npc' && character.metadata?.kind !== 'npc' ? `<button class="text-button" data-succession-from="${escapeHTML(character.id)}">Traspasar PX</button>` : ''}
         <button class="text-button" data-roster-status-id="${escapeHTML(character.id)}">Cambiar estado</button>
         ${rosterStatus === 'active' ? `<button class="text-button danger-button delete-character" data-id="${escapeHTML(character.id)}">Eliminar</button>` : ''}
       </div>`}
-      ${character.metadata?.xpSuccession?.outgoing ? `<p class="succession-trace">Relevado por ${escapeHTML(character.metadata.xpSuccession.outgoing.toName)} · ${formatResource(character.metadata.xpSuccession.outgoing.inheritedXp)} heredados.</p>` :
+      ${readOnly ? '' : character.metadata?.xpSuccession?.outgoing ? `<p class="succession-trace">Relevado por ${escapeHTML(character.metadata.xpSuccession.outgoing.toName)} · ${formatResource(character.metadata.xpSuccession.outgoing.inheritedXp)} heredados.</p>` :
         character.metadata?.xpSuccession?.incoming ? `<p class="succession-trace">Relevo de ${escapeHTML(character.metadata.xpSuccession.incoming.fromName)} · ${formatResource(character.metadata.xpSuccession.incoming.inheritedXp)} iniciales.</p>` : ''}
 
     </article>`;
-  }).join('') : emptyState('Sin aventureros', 'Usa el formulario para añadir el primer personaje de la campaña.', '', '');
+  }).join('') : emptyState('Sin aventureros', readOnly ? 'Todavía no hay fichas visibles.' : 'Usa el formulario para añadir el primer personaje de la campaña.');
 }
 
 function focusCharacterForm() {
@@ -4231,11 +4264,8 @@ function formatDate(date) {
 function renderAll() {
   if (!state) return;
   renderDashboard();
-  if (isSummaryOnlyMode()) {
-    $('#character-list').replaceChildren();
-    return;
-  }
   renderCharacters();
+  if (isSummaryOnlyMode()) return;
   if ($('#board-view')?.classList.contains('active')) renderBoard();
   if ($('#tools-view')?.classList.contains('active')) renderDmTools();
   if ($('#prepare-view')?.classList.contains('active')) renderSessionPreparation();
@@ -4580,6 +4610,7 @@ $('#session-edit-form').addEventListener('submit', async event => {
 
 $('#character-form').addEventListener('submit', async event => {
   event.preventDefault();
+  if (isSummaryOnlyMode()) return;
   const id = $('#character-id').value;
   const existingCharacter = id ? state.characters.find(character => character.id === id) : null;
   const isNewCharacter = !id;

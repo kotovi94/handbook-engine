@@ -326,14 +326,14 @@
   #campaign-app .campaign-mode-icon {transition:none}
 }
 #campaign-app[data-appearance="dark"] #characters-view :is(.xp-amount,.row-actions .text-button:not(.danger-button)) {
-  color:color-mix(in srgb,var(--ink) 72%,var(--accent));
+  color:var(--accent-text);
 }
 @media (max-width:570px) {
   #campaign-app .campaign-topbar-actions {width:100%}
 }
 
 /* Spectator navigation contains no disabled DM destinations or editing hints. */
-#campaign-app[data-access="summary"] :is([data-dm-only],.view:not(#dashboard-view)) {display:none!important}
+#campaign-app[data-access="summary"] :is([data-dm-only],.view:not(#dashboard-view, #characters-view)) {display:none!important}
 #campaign-app[data-access="summary"] #dashboard-view.active {display:block}
 #campaign-app[data-access="summary"] .atlas-nav {grid-template-columns:1fr}
 #campaign-app[data-access="summary"] .campaign-topbar-actions [data-action="unlock-active-campaign"] {display:inline-flex}
@@ -357,3 +357,57 @@
   white-space:normal;
 }
 #campaign-app #lock-campaign-now:hover {background:#31493e}
+
+#campaign-app[data-access="summary"] .characters-layout {grid-template-columns:minmax(0,1fr)}
+#campaign-app[data-access="summary"] .dashboard-party {max-width:68rem;margin:24px auto}
+#campaign-app[data-access="summary"] .dashboard-party .section-heading {flex-wrap:wrap;gap:10px}
+#campaign-app[data-access="summary"] .dashboard-party .character-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));
+}
+#campaign-app .character-readonly-note {margin:0 0 12px;color:var(--muted);font-weight:600;font-size:13px}
+#campaign-app #spectator-summary header {border-bottom:0;margin:0;padding:0}
+#campaign-app .character-card .character-meta h3 {white-space:normal;overflow:visible}
+#campaign-app .character-card :is(.character-meta,.level-badge,.progress-caption) {min-width:0;overflow-wrap:anywhere}
+#campaign-app .character-card .progress-caption {flex-wrap:wrap;gap:4px 12px;font-size:12px}
+#campaign-app .avatar {position:relative}
+#campaign-app .character-avatar-image {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* The campaign accent is decorative. Text has its own contrast-safe companion. */
+#campaign-app {
+  --accent-text:color-mix(in srgb,var(--accent) 28%,#311d12);
+  color:var(--ink);
+}
+#campaign-app[data-appearance="dark"] {
+  --accent-text:color-mix(in srgb,var(--accent) 22%,#f4dfbf);
+}
+#campaign-app :is(.view .eyebrow,.level-badge,.timeline-xp,.session-seal,.log-card-total,.stat-card strong,
+  .xp-amount,.character-pp-summary b,.campaign-search-type,.dnd-scale-summary strong,.dnd-award-value,
+  .bonus-award-value,.session-total strong,.preview-row small,.workspace-entry-type,.workspace-mention,
+  .workspace-preview-heading span,.workspace-preview-check span,.log-note b,.history-badge,
+  .text-button:not(.danger-button):not(.sidebar-footer .text-button)) {
+  color:var(--accent-text);
+}
+#campaign-app[data-appearance="dark"] :is(.dnd-scale-summary,.log-notes .log-note,.session-edit-allocation,.board-detail-image) {
+  background-color:var(--paper);
+  color:var(--ink);
+  border-color:var(--line);
+}
+#campaign-app[data-appearance="dark"] :is(.view .primary-button,.view .primary-button:hover) {
+  background:var(--accent-text);
+  color:#22190f;
+}
+#campaign-app[data-appearance="dark"] .board-edge text {fill:var(--accent-text);stroke:#15120f}
+body.campaigns-dark :is(.modal,.campaigns-home) {
+  --accent-text:color-mix(in srgb,var(--accent) 22%,#f4dfbf);
+}
+body.campaigns-dark :is(.modal,.campaigns-home) :is(.eyebrow,.text-button:not(.danger-button),.lock-label,.layout-preview span) {
+  color:var(--accent-text);
+}
+body.campaigns-dark .modal :is(label,.secondary-button) {color:var(--ink)}
+body.campaigns-dark .modal .secondary-button:hover {background:#2c2621}
+body.campaigns-dark :is(.modal,.campaigns-home) :is(.primary-button,.primary-button:hover) {
+  background:var(--accent-text);
+  color:#22190f;
+}
+
+#campaign-app[data-appearance="dark"] #characters-view .xp-amount {background:color-mix(in srgb,var(--paper) 93%,var(--accent))}

@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/campaigns/styles.css">
   <link rel="stylesheet" href="/campaigns/companion-atlas.css">
   <link rel="stylesheet" href="/campaigns/atlas-living.css">
-  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216h">
+  <link rel="stylesheet" href="/campaigns/atlas-interior.css?v=20261216i">
 </head>
 <body>
   <section id="campaigns-home" class="campaigns-home">
@@ -215,11 +215,11 @@
           <button type="button" class="nav-item campaign-home-button" data-action="campaigns-home"><span>←</span> Mis campañas</button>
           <a class="nav-item handbook-nav-link" href="/"><span>↗</span> Compendio y creador</a>
         </div>
-        <div class="atlas-nav-group" role="group" aria-label="Campaña" data-dm-only>
+        <div class="atlas-nav-group" role="group" aria-label="Campaña">
           <span class="atlas-nav-label" aria-hidden="true">Campaña</span>
           <button class="nav-item active" data-view="dashboard"><span>⌂</span> Resumen</button>
           <button class="nav-item" data-view="characters"><span>♙</span> Personajes</button>
-          <button class="nav-item" data-view="prepare"><span>✦</span> Preparar sesión</button>
+          <button class="nav-item" data-view="prepare" data-dm-only><span>✦</span> Preparar sesión</button>
         </div>
         <div class="atlas-nav-group" role="group" aria-label="Durante la partida" data-dm-only>
           <span class="atlas-nav-label" aria-hidden="true">Durante la partida</span>
@@ -279,8 +279,6 @@
             <h2 id="spectator-heading">Modo espectador</h2>
             <p id="spectator-description" hidden></p>
           </header>
-          <h3>Últimas sesiones</h3>
-          <div id="spectator-sessions" class="timeline"></div>
         </section>
         <div id="stats-grid" class="stats-grid" data-dm-only></div>
         <div class="panel campaign-search-panel dashboard-search" data-dm-only>
@@ -311,15 +309,19 @@
           </div>
           <div id="campaign-search-results" class="campaign-search-results"></div>
         </div>
-        <section class="dashboard-block dashboard-party" data-dm-only>
+        <section class="dashboard-block dashboard-party">
           <div class="section-heading">
             <div>
               <p class="eyebrow">Compañía</p>
               <h2>Progreso de personajes</h2>
             </div>
-            <button class="secondary-button" data-go="characters">Gestionar personajes</button>
+            <button id="dashboard-characters-link" class="secondary-button" data-go="characters">Gestionar personajes</button>
           </div>
           <div id="dashboard-characters" class="character-grid"></div>
+        </section>
+        <section class="spectator-summary spectator-history panel" id="spectator-history" aria-labelledby="spectator-history-title" hidden>
+          <h3 id="spectator-history-title">Últimas sesiones</h3>
+          <div id="spectator-sessions" class="timeline"></div>
         </section>
         <section class="dashboard-block dashboard-history" data-dm-only>
           <div class="section-heading compact-heading">
@@ -341,11 +343,12 @@
                 <p class="eyebrow">Aventureros</p>
                 <h2>Personajes de la campaña</h2>
               </div>
-              <button type="button" id="jump-to-character-form" class="secondary-button" aria-controls="character-form">Ir a la ficha</button>
+              <button type="button" id="jump-to-character-form" class="secondary-button" data-dm-only aria-controls="character-form">Ir a la ficha</button>
             </div>
+            <p id="character-readonly-note" class="character-readonly-note" hidden>Modo espectador · Solo lectura</p>
             <div id="character-list" class="character-list"></div>
           </div>
-          <form id="character-form" class="panel sticky-panel">
+          <form id="character-form" class="panel sticky-panel" data-dm-only>
             <input id="character-id" type="hidden">
             <p class="eyebrow">Ficha rápida</p>
             <h2 id="character-form-title">Añadir personaje</h2>
@@ -737,7 +740,7 @@
 
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/campaigns/app.js?v=20261216h"></script>
+  <script type="module" src="/campaigns/app.js?v=20261216i"></script>
   <script type="module" src="/campaigns/atlas-living.js"></script>
 </body>
 </html>
