@@ -3288,7 +3288,8 @@ async function saveFinishedSession(event) {
   event.preventDefault();
   const preparation = getActiveSessionPreparation();
   if (!preparation) return showToast('No hay una preparación activa.');
-  const allocations = $$('.finish-xp').map(input => { const character = state.characters.find(item => item.id === input.dataset.characterId); const total = Number(input.value) || 0; return { characterId: input.dataset.characterId, characterName: character?.name || 'Personaje', group: { combat: 0, roleplay: 0, manual: 0 }, individual: { combat: 0, roleplay: 0, manual: total }, total }; });
+  const savedCampaignId = activeCampaignId;
+  const allocations = $('.finish-xp').map(input => { const character = state.characters.find(item => item.id === input.dataset.characterId); const total = Number(input.value) || 0; return { characterId: input.dataset.characterId, characterName: character?.name || 'Personaje', group: { combat: 0, roleplay: 0, manual: 0 }, individual: { combat: 0, roleplay: 0, manual: total }, total }; });
   const summary = $('#finish-summary').value.trim();
   const notes = { combat: preparation.data.encounters, roleplay: summary, summary, rewards: $('#finish-rewards').value.trim(), items: $('#finish-items').value.trim(), persistentConditions: $('#finish-conditions').value.trim(), characterNotes: $('#finish-character-notes').value.trim(), milestones: $('#finish-milestones').value.trim(), nextObjective: $('#finish-next-objective').value.trim(), preparationId: preparation.id };
   const session = normalizeCampaignSession({ id: uid(), number: preparation.data.number, date: preparation.data.date || new Date().toISOString().slice(0, 10), name: preparation.data.title || preparation.title, pools: {}, notes, publicSummary: summary, historical: false, allocations, totalAwarded: allocations.reduce((sum, item) => sum + item.total, 0), createdAt: new Date().toISOString() });
@@ -3298,7 +3299,8 @@ async function saveFinishedSession(event) {
   try {
     if (USE_REMOTE_STORAGE) { await remoteStorage.saveSession(activeCampaignId, session, { isNew: true }); await reloadActiveCampaign(); }
     else { allocations.forEach(allocation => { const character = state.characters.find(item => item.id === allocation.characterId); if (!character) return; character.xp = Math.max(0, Number(character.xp || 0) + allocation.total); syncLinkedCharacterProgressionRecord(character, session); }); state.sessions.push(session); saveState(); renderAll(); }
-    activeSessionPreparationId = ''; navigate('log'); showToast('Sesión finalizada; bitácora y personajes actualizados.');
+    activeSessionPreparationId = '';
+    openSavedSessionLog(session, savedCampaignId);
   } catch (error) { console.error('Error al guardar la sesión compartida:', error); showToast('No se pudo guardar la sesión compartida.'); }
 }
 
@@ -3308,7 +3310,12 @@ function navigate(view) {
     requestCampaignUnlock(state, 'open');
     return;
   }
-  $$('.view').forEach(section => section.classList.toggle('active', section.id === `${view}-view`));
+  const receipt = $('#session-save-receipt');
+  if (receipt && !receipt.hidden) {
+    receipt.hidden = true;
+    receipt.replaceChildren();
+  }
+  $('.view').forEach(section => section.classList.toggle('active', section.id === `${view}-view`));
   $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === view));
   const titles = { dashboard: 'Resumen de campaña', characters: 'Personajes', prepare: 'Preparar próxima sesión', table: 'Modo mesa', 'finish-session': 'Finalizar sesión', 'new-session': 'Registrar nueva sesión', notes: 'Páginas de campaña', board: 'Tablero de conexiones', tools: 'Herramientas DM', log: 'Bitácora de campaña' };
   $('#page-title').textContent = titles[view];
@@ -3643,8 +3650,37 @@ function updateDistribution() {
   }).join('') : '<p class="helper">Marca al menos un personaje como asistente.</p>';
 }
 
+function showSessionReceipt(session) {
+  const receipt = $('#session-save-receipt');
+  if (!receipt) return showToast('Sesión guardada.');
+  const rows = session.allocations.map(({ characterId, characterName, total }) => {
+    const name = characterName || state.characters.find(character => character.id === characterId)?.name || 'Personaje';
+    return `<li><span>${escapeHTML(name)}</span><strong>${escapeHTML(formatSignedResource(total))}</strong></li>`;
+  }).join('');
+  const xpLabel = getCampaignSystem().unit;
+  receipt.innerHTML = `
+    <div class="session-receipt-heading">
+      <span class="session-receipt-mark" aria-hidden="true">✓</span>
+      <div><h2 id="session-receipt-title" tabindex="-1">Sesión guardada</h2>
+      <p>Sesión ${formatNumber(session.number)} · ${escapeHTML(session.name)}</p></div>
+      <div class="session-receipt-total"><small>${escapeHTML(xpLabel)} en esta sesión</small><strong>${escapeHTML(formatResource(session.totalAwarded))}</strong></div>
+    </div>
+    ${rows ? `<ul aria-label="Reparto por personaje" class="session-receipt-allocations">${rows}</ul>` : '<p>Sin participantes registrados.</p>'}
+  `;
+  receipt.hidden = false;
+  $('#session-receipt-title').focus({ preventScroll: true });
+}
+
+function openSavedSessionLog(session, savedCampaignId) {
+  navigate('log');
+  if (savedCampaignId === activeCampaignId && $('#log-view').classList.contains('active')) {
+    showSessionReceipt(session);
+  }
+}
+
 async function saveSession(event) {
   event.preventDefault();
+  const savedCampaignId = activeCampaignId;
   const distribution = getDistribution();
   if (!state.characters.length) return showToast('Añade personajes antes de crear una sesión.');
   if (!distribution.length) return showToast('Marca al menos un personaje presente.');
@@ -3669,8 +3705,7 @@ async function saveSession(event) {
       $('#session-form').reset();
       $('#session-date').value = new Date().toISOString().slice(0, 10);
       await reloadActiveCampaign();
-      navigate('log');
-      showToast(`Sesión guardada y ${getCampaignSystem().resourceName} aplicada.`);
+      openSavedSessionLog(normalizedSession, savedCampaignId);
     } catch (error) {
       console.error('Error al guardar la sesión compartida:', error);
       showToast('No se pudo guardar la sesión compartida.');
@@ -3690,8 +3725,7 @@ async function saveSession(event) {
   $('#session-form').reset();
   $('#session-date').value = new Date().toISOString().slice(0, 10);
   renderAll();
-  navigate('log');
-  showToast(`Sesión guardada y ${getCampaignSystem().resourceName} aplicada.`);
+  openSavedSessionLog(normalizedSession, savedCampaignId);
 }
 
 function renderLog(query = '') {
