@@ -1,4 +1,4 @@
-import { remoteStorage } from './remoteStorage.js';
+import { remoteStorage } from './remoteStorage.js?v=20261216b';
 import { applySuccession, isRetiredCharacter, previewSuccession } from './characterSuccession.js';
 import {
   CAMPAIGN_MODEL_VERSION,
