@@ -32,6 +32,7 @@ export function Layout({ activeRoute, activeTheme, isDarkMode, onNavigate, onDar
   const main = document.createElement("main");
   main.className = "main-content";
   main.id = "page-root";
+  main.dataset.atlasModule = activeRoute.split(":")[0];
   mainLayout.append(mainHeader, main);
   shell.append(overlay, sidebar, mainLayout);
   overlay.addEventListener("click", () => setSidebarState(false));

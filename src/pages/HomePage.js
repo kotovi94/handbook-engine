@@ -56,7 +56,7 @@ export function HomePage() {
         </div>
       </div>
       <div class="atlas-root-art" aria-hidden="true">
-        <img src="./campaigns/atlas-companion.svg" width="520" height="420" alt="" decoding="async" data-atlas-entry>
+        <img src="/campaigns/atlas-d20.webp" width="640" height="640" alt="" decoding="async" data-atlas-entry>
       </div>
     </header>
     <h3 class="atlas-root-heading">Herramientas de mesa</h3>

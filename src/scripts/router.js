@@ -9,7 +9,7 @@ import { ClassPage } from "../pages/ClassPage.js";
 import { ClassesPage } from "../pages/ClassesPage.js";
 import { CreatorPage } from "../pages/CreatorPage.js";
 import { DungeonGeneratorPage } from "../pages/DungeonGeneratorPage.js";
-import { HomePage } from "../pages/HomePage.js";
+import { HomePage } from "../pages/HomePage.js?v=20261217atlas";
 import { PrintSheetPage } from "../pages/PrintSheetPage.js";
 import { SearchPage } from "../pages/SearchPage.js";
 import { SubclassPage } from "../pages/SubclassPage.js";

@@ -1,11 +1,11 @@
 import { FirstVisitTour, shouldShowFirstVisitTour } from "../components/FirstVisitTour.js";
-import { Layout } from "../components/Layout.js";
+import { Layout } from "../components/Layout.js?v=20261217atlas";
 import { classRegistry } from "../data/classes.js";
 import { themes } from "../data/themes.js";
 import { getCharacter } from "./characterState.js";
 import { applyDisplayMode, applyTheme } from "./theme.js";
 import { setupPageBridge } from "./pageBridge.js";
-import { getInitialRoute, getRouteTheme, parseHashRoute, renderRoute } from "./router.js";
+import { getInitialRoute, getRouteTheme, parseHashRoute, renderRoute } from "./router.js?v=20261217atlas";
 
 const appRoot = document.querySelector("#app");
 const displayModeStorageKey = "handbook-engine-display-mode";

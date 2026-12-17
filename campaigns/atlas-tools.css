@@ -1,0 +1,25 @@
+/* Finish secondary campaign tools without replacing the saved campaign scenery. */
+#campaign-app .view > .section-heading.no-top {
+  padding:clamp(12px,2.2vw,24px);
+  gap:12px;
+  align-items:center;
+  flex-wrap:wrap;
+  border:1px solid color-mix(in srgb,var(--line) 81%,var(--accent));
+  border-inline-start:3px solid var(--accent);
+  border-radius:13px;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--paper) 95%,transparent),color-mix(in srgb,var(--paper) 78%,transparent));
+  box-shadow:0 7px 19px #10231b12;
+}
+#campaign-app .view > .section-heading.no-top > div { min-width:0; overflow-wrap:anywhere; }
+#campaign-app :is(#prepare-view,#new-session-view,#table-view,#finish-session-view,#notes-view,#board-view,#tools-view,#log-view) :is(.panel,.workspace-entry-card,.dm-tool-card,.board-library-card,.log-card) {
+  border-color:color-mix(in srgb,var(--line) 86%,var(--accent));
+  background-image:linear-gradient(143deg,color-mix(in srgb,var(--accent) 8%,transparent),transparent 70%);
+}
+#campaign-app :is(.workspace-entry-card,.dm-tool-card,.board-library-card):is(:hover,:focus-within) {
+  box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 16%,transparent);
+}
+@media (max-width:360px) {
+  .campaigns-home .campaign-library,
+  .campaigns-home .campaign-library.single-campaign {grid-template-columns:minmax(0,1fr);}
+  .campaigns-home .campaign-card {min-inline-size:0;}
+}

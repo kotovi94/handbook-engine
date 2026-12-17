@@ -1,0 +1,92 @@
+/* One visual language, with artwork selected by section rather than by individual card. */
+#page-root {
+  --folio-image: url('/campaigns/archive-map.webp');
+  --folio-scrim: #102622;
+  --folio-ink: #fbf0db;
+  --folio-subtext: #d7e5dc;
+  --folio-leaf: #ecc48d;
+}
+#page-root:is([data-atlas-module="creator"],[data-atlas-module="characters"],[data-atlas-module="appearance"],[data-atlas-module="summary"]) {
+  --folio-image: url('/assets/atlas/character-workshop.webp');
+  --folio-scrim: #171f1d;
+}
+#page-root[data-atlas-module="search"] {
+  --folio-image: url('/assets/atlas/reliquary.webp');
+  --folio-scrim: #171d26;
+}
+#page-root[data-atlas-module="dungeon-generator"] {
+  --folio-image: url('/assets/atlas/dungeon-threshold.webp');
+  --folio-scrim: #1e241d;
+}
+#page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header,.atlas-workbench .hero-banner):not(.atlas-step-heading) {
+  position:relative; isolation:isolate; overflow:hidden;
+  min-height:clamp(105px,13vw,184px);
+  align-content:center;
+  border-color:#7691838a;
+  background: var(--folio-scrim);
+  box-shadow:0 13px 30px #06161128,inset 0 1px #ffe3af29;
+}
+#page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header,.atlas-workbench .hero-banner):not(.atlas-step-heading)::after,
+#page-root .atlas-root-hero::after {
+  content:"";position:absolute;inset:-37px 0 -50px;z-index:-1;
+  width:auto;height:auto;pointer-events:none;opacity:1;mask-image:none;border-radius:0;box-shadow:none;
+  background:linear-gradient(90deg,var(--folio-scrim) 3%,color-mix(in srgb,var(--folio-scrim) 94%,transparent) 31%,color-mix(in srgb,var(--folio-scrim) 46%,transparent) 72%,color-mix(in srgb,var(--folio-scrim) 20%,transparent)),
+             var(--folio-image) 70% 56% / cover no-repeat;
+  transform:translateY(calc(var(--atelier-scroll, 0px) * .48));
+}
+#page-root .atlas-root-hero::after {
+  background:linear-gradient(90deg,#0e2320 11%,#0e2320eb 37%,#0e232090 76%,#0e232067),
+             url('/campaigns/archive-map.webp') 65% 51% / cover no-repeat;
+  z-index:-2;
+}
+#page-root .atlas-root-art img { width:min(94%,350px);filter:drop-shadow(0 15px 24px #081b17bd); }
+#page-root .atlas-workbench .hero-banner::before {z-index:0;pointer-events:none}
+#page-root .atlas-workbench .hero-banner-content {position:relative;z-index:1}
+#page-root :is(.character-library-header,.dungeon-page-header) > * {min-width:0}
+#page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header,.hero-banner) :is(.page-title,.hero-banner-title) {color:var(--folio-ink)}
+#page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header,.hero-banner) :is(.page-kicker,.hero-banner-kicker) {color:var(--folio-leaf)}
+#page-root .atlas-workbench .hero-banner-content p:not(.hero-banner-kicker) {color:var(--folio-subtext)}
+#page-root :is(.filter-bar,.reference-filter-shell,.quick-query-panel,.search-tabs,.character-context-bar) {
+  border:1px solid var(--atelier-edge);
+  background-color:color-mix(in srgb,var(--color-surface-raised) 94%,transparent);
+}
+#page-root :is(.reference-card,.content-card,.character-library-card,.dungeon-config-panel,.dungeon-summary-panel,.dungeon-section-card,.sheet-section,.appearance-output,.appearance-base,.summary-panel,.calculation-box,.pending-panel) {
+  min-inline-size:0;
+  border:1px solid var(--atelier-edge);
+  border-radius:14px;
+  box-shadow:0 8px 22px color-mix(in srgb,#0d2c24 11%,transparent);
+}
+#page-root :is(.reference-card,.content-card,.character-library-card,.dungeon-config-panel,.dungeon-summary-panel,.dungeon-section-card,.appearance-output,.appearance-base,.summary-panel) {
+  background-image:linear-gradient(150deg,color-mix(in srgb,var(--color-accent) 10%,transparent),transparent 63%);
+}
+#page-root :is(.reference-card,.content-card,.character-library-card):focus-within {
+  border-color:var(--color-focus);
+}
+#page-root :is(.search-tabs,.quick-query-list) { gap:6px; flex-wrap:wrap; }
+#page-root .search-tab.is-active {
+  color:var(--color-accent-strong); background:var(--color-accent-soft);
+  box-shadow:inset 0 -2px var(--color-accent);
+}
+#page-root .atlas-workbench :is(.stepper-item.is-active,.choice-card.is-selected,.method-card.is-selected) {
+  box-shadow:inset 0 -3px var(--color-accent),0 4px 12px color-mix(in srgb,var(--color-accent) 13%,transparent);
+}
+#page-root .dungeon-map-viewport { background-color:var(--color-surface-muted); }
+#page-root[data-atlas-module="print-sheet"] .print-sheet .sheet-section { box-shadow:none;background-image:none; }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  #page-root :is(.reference-card,.content-card,.character-library-card,.home-action-card) { transition:border-color .2s,box-shadow .2s; }
+  #page-root :is(.reference-card,.content-card,.character-library-card,.home-action-card):is(:hover,:focus-within) {
+    box-shadow:0 10px 28px color-mix(in srgb,var(--color-accent) 24%,transparent);
+  }
+}
+@media (max-width:690px) {
+  #page-root .atlas-root-art img { width:min(58%,160px); }
+  #page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header,.atlas-workbench .hero-banner):not(.atlas-step-heading)::after {
+    background-image:linear-gradient(95deg,var(--folio-scrim),color-mix(in srgb,var(--folio-scrim) 77%,transparent) 61%,color-mix(in srgb,var(--folio-scrim) 38%,transparent)),var(--folio-image);
+  }
+  #page-root :is(.filter-bar,.reference-filter-shell,.quick-query-panel,.character-context-bar) { min-inline-size:0; }
+  #page-root :is(input,select,textarea) { max-inline-size:100%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #page-root :is(.section-stack > div:has(> .page-title),.character-library-header,.dungeon-page-header,.atlas-workbench .hero-banner,.atlas-root-hero):not(.atlas-step-heading)::after { transform:none; }
+  #page-root :is(.reference-card,.content-card,.character-library-card,.home-action-card) { transition:none; }
+}
