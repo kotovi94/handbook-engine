@@ -833,23 +833,6 @@ function requestCampaignUnlock(campaign, action = 'open') {
   $('#unlock-password').focus();
 }
 
-// Public, spoiler-free art for these specific campaigns. Keep stored banners intact.
-const campaignCoverArt = new Map([
-  ['683fff16-f3a7-4342-9fc5-370e8ae48d93', { art: 'aurora-del-alba', priorLength: 293507, priorTail: 'CkNwsWKhqDN2RDqsWJbGmBacsWKizV1ArFiJFH//2Q==' }],
-  ['82b519aa-8eb0-49ac-8e18-5d83d39fb6c2', { art: 'zero-humanity', priorLength: 289775, priorTail: 'rnn5FM/UVwIP/WgQ8sp6/rSb1HGc0gUA0oAHtTA//9k=' }],
-]);
-
-function getCampaignCover(campaign) {
-  const preset = campaignCoverArt.get(campaign.id);
-  const banner = campaign.banner || '';
-  // Use the new artwork in place of the previous cover; honor any later custom upload.
-  const usesPreviousCover = preset && banner.length === preset.priorLength && banner.endsWith(preset.priorTail);
-  if (preset && (!banner || usesPreviousCover)) {
-    return { art: preset.art, url: `/campaigns/covers/${preset.art}.webp` };
-  }
-  return { art: '', url: banner };
-}
-
 function activateCampaign(campaign, options = {}) {
   const theme = campaign.theme || 'parchment';
   const font = campaign.font || 'classic';
@@ -869,14 +852,8 @@ function activateCampaign(campaign, options = {}) {
   app.dataset.layout = layout;
   app.style.setProperty('--accent', campaign.color || '#9b4e35');
   const topbar = app.querySelector('.topbar');
-  const cover = getCampaignCover(campaign);
-  topbar.classList.toggle('has-banner', Boolean(cover.url));
-  if (cover.art) topbar.dataset.cover = cover.art;
-  else delete topbar.dataset.cover;
-  topbar.style.backgroundImage = !cover.art && cover.url
-    ? `linear-gradient(90deg, rgba(20,15,11,.86), rgba(20,15,11,.34)), url('${cover.url}')` : '';
-  if (cover.art) topbar.style.setProperty('--campaign-cover-image', `url('${cover.url}')`);
-  else topbar.style.removeProperty('--campaign-cover-image');
+  topbar.classList.toggle('has-banner', Boolean(campaign.banner));
+  topbar.style.backgroundImage = campaign.banner ? `linear-gradient(90deg, rgba(20,15,11,.86), rgba(20,15,11,.34)), url('${campaign.banner}')` : '';
   $('#sidebar-campaign-name').textContent = campaign.name;
   $('#campaign-context').textContent = campaign.name;
   updateSystemCopy();
@@ -1109,16 +1086,14 @@ function renderCampaigns() {
         : (sessionStats.hasExternalHistory
           ? `Bitácora iniciada en sesión ${formatNumber(sessionStats.latest)}; continúa con la ${formatNumber(sessionStats.latest + 1)}.`
           : "Lista para continuar la bitácora."));
-    const cover = getCampaignCover(campaign);
-    const bannerStyle = cover.art ? `--campaign-cover-image:url('${cover.url}')`
-      : cover.url ? `background-image:url('${cover.url}')` : '';
+    const bannerStyle = campaign.banner ? `background-image:url('${campaign.banner}')` : "";
     const fontFamilies = { classic: "Cinzel,serif", medieval: "MedievalSharp,cursive", chronicle: "IM Fell English,serif", arcane: "Uncial Antiqua,serif", modern: "Inter,sans-serif", imperial: "Marcellus,serif", storybook: "Cormorant Garamond,serif", gothic: "Grenze Gotisch,serif", scholarly: "Spectral,serif" };
     const campaignHref = `${getCampaignAppPath(campaign)}${getPersistentCampaignSearch()}`;
     const privacyLabel = !USE_REMOTE_STORAGE
       ? 'Privada · este dispositivo'
       : (campaign.passwordHash ? 'Compartida · acceso protegido' : 'Pública mediante enlace');
     return `<article class="campaign-card" style="--campaign-color:${campaign.color || "#9b4e35"};--card-display-font:${fontFamilies[campaign.font || "classic"]}">
-      <div class="campaign-card-banner"${cover.art ? ` data-cover="${cover.art}"` : ''} style="${escapeHTML(bannerStyle)}" aria-hidden="true"></div>
+      <div class="campaign-card-banner" style="${bannerStyle}"></div>
       <div class="campaign-card-content">
         <p class="eyebrow">${escapeHTML(getCampaignSystem(campaign).name)}</p>
         <h3>${escapeHTML(campaign.name)}</h3>

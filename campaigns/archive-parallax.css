@@ -1,0 +1,41 @@
+/* The campaign index gets its own decorative canvas, outside all interactive content. */
+#campaigns-home { isolation: isolate; }
+.archive-background {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.archive-background-map, .archive-background-light {
+  position: absolute;
+  inset: -80px -3%;
+  pointer-events: none;
+}
+.archive-background-map {
+  background: url('/campaigns/archive-map.webp') 72% 48% / cover no-repeat;
+  opacity: .22;
+  transform: translate3d(0, var(--archive-map-shift, 0px), 0);
+}
+.archive-background-light {
+  background: radial-gradient(ellipse at 86% 27%, #e0a95d44, transparent 42%),
+              radial-gradient(ellipse at 8% 67%, #f7f4e7dc, transparent 49%);
+  transform: translate3d(0, var(--archive-light-shift, 0px), 0);
+}
+body.campaigns-dark .archive-background-map { opacity: .54; }
+body.campaigns-dark .archive-background-light {
+  background: radial-gradient(ellipse at 86% 28%, #d5a65a20, transparent 37%),
+              radial-gradient(ellipse at 9% 69%, #0e1614c4, transparent 53%);
+}
+@media (max-width: 620px) {
+  .archive-background-map { background-position: 68% 50%; }
+  body.campaigns-dark .archive-background-map { opacity: .45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .archive-background-map, .archive-background-light { transform: none; }
+}
+/* Let the same moving canvas show through the right side of the hero. */
+#campaigns-home .home-main > .living-atlas {
+  background: radial-gradient(ellipse at 84% 45%, #28554980, transparent 64%),
+              linear-gradient(100deg, #0d2420 23%, #0d2420f5 48%, #0d2420bc 81%, #0d2420ab);
+}
