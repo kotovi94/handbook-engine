@@ -1,3 +1,4 @@
+import { setCampaignScenery } from './campaign-scenery.js?v=1';
 import { remoteStorage } from './remoteStorage.js?v=20261216g';
 import { applySuccession, isRetiredCharacter, previewSuccession } from './characterSuccession.js';
 import {
@@ -852,6 +853,7 @@ function activateCampaign(campaign, options = {}) {
   app.dataset.layout = layout;
   app.style.setProperty('--accent', campaign.color || '#9b4e35');
   const topbar = app.querySelector('.topbar');
+  setCampaignScenery(campaign.banner);
   topbar.classList.toggle('has-banner', Boolean(campaign.banner));
   topbar.style.backgroundImage = campaign.banner ? `linear-gradient(90deg, rgba(20,15,11,.86), rgba(20,15,11,.34)), url('${campaign.banner}')` : '';
   $('#sidebar-campaign-name').textContent = campaign.name;
